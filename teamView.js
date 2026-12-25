@@ -1,4 +1,5 @@
 import {plan,basePlan,ITEMS} from './engine.js';
+import {profileFor} from './opponents.js';
 import {battlePlan} from './strategy.js';
 import {matchups} from './benchmarks.js';
 import {interval} from './cohort.js';
@@ -17,6 +18,43 @@ function influence(s,button,itemImg){
  return '<div class="fitTitle"><h3>How this affects your build</h3>'+button('toBuild','View build','plain','data-value="'+choice+'"')+'</div>'+
  '<div class="fitPath">'+(diff>=0?itemImg(q.path[diff],29)+'<span>'+title(q.path[diff])+'</span><span aria-hidden="true">→</span>':'')+itemImg(choice,32)+'<b>'+title(choice)+'</b></div>'+
  '<p>'+reason+'</p><small>'+(diff>=0?'Slot '+(diff+1)+' changes when both teams’ tools are considered together. The first item shown is the pick from the simpler matchup rules.':'The team comparison supports the existing order. No extra change to your next buy.')+' This compares automatic recommendations and keeps your purchases.</small>';
+}
+// Compare the two groups left outside R. No extra requests or re-scoring.
+function realmView(s,t,portrait){
+ const {us,them}=t;
+ const lead=us.back.includes(us.star)?us.star:us.back[0]||us.team.find(x=>x.i===3);
+ const cover=us.protect.find(x=>x.i===4&&x!==lead)||us.protect.find(x=>x!==lead);
+ const front=us.front.find(x=>x.id!=='Mordekaiser'&&x!==lead);
+ const valid=x=>x&&x.id!=='Yuumi';
+ const initiators=[...them.dive,...them.engage,...them.front].filter(valid);
+ const pressure=initiators[0]||them.protect.find(valid)||them.team.find(x=>x.i===1&&valid(x))||them.team.find(valid);
+ const alternate=[them.team.find(x=>x.fed),them.star,...them.back,...them.poke,...them.team].find(x=>valid(x)&&x!==pressure);
+ const more=them.dive.find(x=>x!==pressure&&x!==alternate);
+ const ally=lead?.name||'your backline';
+ const timing=x=>{
+  if(x.id==='Shaco')return 'Identify the real Shaco before you commit.';
+  if(x.id==='Sion')return 'Wait for his charge to end.';
+  if(x.id==='Nocturne')return 'Wait for his spell shield to drop.';
+  return 'Look for an opening '+profileFor(x,s).when+'.';
+ };
+ const card=(x,body)=>'<div><div class="fitPath">'+portrait(x.id,28)+'<b>R on '+x.name+'</b></div><p>'+timing(x)+' '+body+'</p></div>';
+ const danger=them.dive.includes(pressure);
+ const relief=danger?'If '+pressure.name+' dives, R gives '+ally+' room to reposition.':
+  them.engage.includes(pressure)?'Isolating '+pressure.name+' can break up the engage before the follow-up lands.':
+  them.protect.includes(pressure)?'Isolating '+pressure.name+' cuts off their help for '+alternate.name+'.':
+  'Take '+pressure.name+' out if that gives '+ally+' room to fight.';
+ const remaining=more&&cover?cover.name+' can help if '+more.name+' follows.':
+  alternate.name+' is still outside with '+profileFor(alternate,s).threat+'.';
+ const risk=danger?pressure.name+' can still get to '+ally+'. ':
+  them.engage.includes(pressure)?pressure.name+' can still engage on '+ally+'. ':
+  pressure.name+' stays outside with '+profileFor(pressure,s).threat+'. ';
+ const response=cover?'Check that '+cover.name+' can cover '+ally+' first.':
+  front?'Check that '+front.name+' can hold the front line first.':
+  'If '+ally+' needs you nearby, stay and save E for the approach.';
+ const shield=them.team.some(x=>x.id==='Morgana')?'Wait out Black Shield on your target. ':'';
+ return '<div class="teamImpact realm"><h3>The 4v4 during Realm of Death</h3><div class="teamKeys">'+
+  card(pressure,relief+' '+remaining)+card(alternate,risk+response)+
+  '</div><p class="paceLive">'+shield+'If your team needs Smite to secure the objective, stay in the pit and hold R.</p></div>';
 }
 function sample(s){
  const id=s.draft[6],slug=id==='MonkeyKing'?'wukong':id?.toLowerCase(),r=matchups[slug];
@@ -41,10 +79,11 @@ export function teamView(s,p,button,portrait,itemImg){
  '<div class="teamKeys"><div><b>Your win condition</b><p>'+a.plan+'</p></div><div><b>What can go wrong</b><p>'+a.danger+'</p></div></div>'+
  '<h3 class="windowTitle">When to fight</h3><div class="stages">'+stage('Early','First clears',early,lead,a.opening)+stage('Mid','Level 6 onward',mid,team,a.middle)+stage('Late','Several items',late,clock,a.finish)+'</div>'+
  '<div class="teamImpact">'+influence(s,button,itemImg)+'</div>'+
- '<div class="recover"><b>Using Realm of Death</b><p>'+a.ult+' Avoid taking yourself out when your team needs Smite in the pit.</p><b>If you fall behind</b><p>'+a.recovery+'</p></div>'+
+ realmView(s,t,portrait)+
+ '<div class="recover"><b>If you fall behind</b><p>'+a.recovery+'</p></div>'+
  '<details class="teamSources"><summary>Compare both teams’ tools</summary><table><thead><tr><th>Your team</th><th>Strength</th><th>Enemies</th></tr></thead><tbody>'+compare+'</tbody></table><small>Up to three examples per row. A dash means no clear specialist.</small></details>'+
  '<details class="teamSources"><summary>Match data and reasoning</summary><p>'+sample(s)+'</p><p><b>Longer games</b> · '+who(us.long,'No clear trend')+' vs '+who(them.long,'no clear trend')+'.</p><p><b>Shorter games</b> · '+who(us.short,'No clear trend')+' vs '+who(them.short,'no clear trend')+'.</p>'+
- '<p>Patch 26.24 · The draft read weighs engage, follow-up, range, protection and carry scaling. The early read uses kit pressure. The timing labels are coaching judgments, not a prediction for these ten players.</p>'+
+ '<p>Patch 26.24 · The draft read weighs engage, follow-up, range, protection and carry scaling. The early read uses kit pressure. The timing labels and 4v4 examples are coaching judgments about champion abilities. Both assume even gold.</p>'+
  '<p>'+link('https://winrate.lol/en/scaling','Winrate.lol')+' estimates change per ten minutes in Emerald+. '+link('https://metabot.gg/en/league/champions/late-game-win-rate','MetaBot')+' splits ranked games near 29 minutes. A small late-game adjustment applies only when the direction agrees and both measures reach 1.25 percentage points in magnitude. We require 500 games in the first source and skip off-role picks and custom paths. Stronger signals require 2.5 and 3 points respectively.</p>'+
  '<p>The datasets may overlap. Game length depends on who was winning. A good record in short games cannot tell us who wins lane or whether delaying a match helps. The planner never adds champion win rates together.</p>'+
  '<p>Further reading · '+link('https://mobalytics.gg/lol/guides/how-to-play-the-poke-team-comp','Poke')+' · '+link('https://mobalytics.gg/lol/guides/how-to-dive-team-composition','Dive')+' · '+link('https://mobalytics.gg/lol/champions/mordekaiser/guide/jungle','Mordekaiser jungle')+' · '+link('https://sal.aalto.fi/publications/pdf-files/theses/mas/tjal24a_public.pdf','Jalovaara, 2024, §§4–5')+'</p></details>';
