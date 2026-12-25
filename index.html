@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090f11">
+<title>Revenant — Mordekaiser Jungle Planner</title>
+<meta name="description" content="Draft a League of Legends matchup and plan your Mordekaiser jungle items, runes, summoner spells and pet. Adjust for the game as it unfolds.">
+<link rel="icon" href="crest.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="fonts/bold.woff" as="font" type="font/woff" crossorigin>
+</head>
+<body>
+<header><div class="wrap nav">
+ <div class="brand"><img src="crest.svg" width="33" height="36" alt="">Revenant</div>
+ <span class="navtag">Build planner</span>
+ <div class="grow"></div>
+ <button class="quiet helpbutton" data-action="help"><span data-i="book"></span><span class="hide-sm">How it works</span></button>
+ <button class="ghost" data-action="clear"><span data-i="plus"></span>New draft</button>
+</div></header>
+<section class="hero">
+ <div class="wrap heroContent"><div class="eyebrow"><span data-i="jungle"></span> Jungle <i></i> Patch 26.24</div>
+ <h1>Mordekaiser</h1>
+ <p>Pick both teams to plan your runes, spells, jungle pet and items.</p>
+ </div>
+</section>
+<main class="wrap layout">
+<div class="left">
+<section class="panel draftbox">
+ <div class="row draftHeader"><h2>Team draft</h2><div class="selectframe preset"><select aria-label="Load an example draft" id="preset"></select></div></div>
+ <div class="sides"><span>Your team</span><span>Enemy team</span></div>
+ <div id="draft"></div>
+ <div class="row pathHelp"><button class="plain" data-action="pathHelp">Enemy builds <span data-i="info"></span></button><small>Set a path under each name.</small></div>
+</section>
+<section class="panel" id="state"></section>
+<section class="panel" id="evidence" aria-label="Match evidence"></section>
+</div>
+<div class="right">
+ <div role="tablist" aria-label="Planner view" id="viewNav">
+  <button type="button" id="buildTab" role="tab" data-action="view" data-value="build" aria-controls="build" aria-selected="true">Build &amp; runes</button>
+  <button type="button" id="teamTab" role="tab" data-action="view" data-value="team" aria-controls="team" aria-selected="false" tabindex="-1">Team matchup</button>
+ </div>
+ <section class="panel" id="team" role="tabpanel" aria-labelledby="teamTab" hidden></section>
+ <section class="panel" id="build" role="tabpanel" aria-labelledby="buildTab"></section>
+ <section class="panel" id="defense" aria-label="Defense check"></section>
+ <section class="panel" id="analysis"></section>
+</div>
+</main>
+<footer class="wrap siteFooter">
+ <span>Revenant · Summoner’s Rift, PC · 26.24</span>
+ <nav aria-label="About Revenant">
+  <button class="plain" data-action="help">Method &amp; sources</button>
+  <a href="./about.html#terms">Terms of use</a>
+  <a href="./about.html#privacy">Privacy policy</a>
+ </nav>
+ <p>Revenant isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+</footer>
+<dialog id="modal" aria-labelledby="dialog-title"><div id="dialogBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="announce" role="status" aria-live="polite" class="sr"></div>
+<script type="module" src="./app.js"></script>
+</body></html>

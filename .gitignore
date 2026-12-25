@@ -1,0 +1,14 @@
+# Keep local inputs, exports, and credentials off the public site.
+.env
+.env.*
+*.key
+*.pem
+matches/
+timelines/
+ids.txt
+*.json
+*.jsonl
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
