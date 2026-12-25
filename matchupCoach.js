@@ -1,6 +1,7 @@
 import {ITEMS} from './engine.js';
 import {paths} from './paths.js';
 import {profileFor} from './opponents.js';
+import {peelTarget} from './fightAdvice.js';
 
 // The recommendation is computed first. Rank opponents only to explain it.
 // A selected opponent can be a weak match. Never invent a counter to justify a buy.
@@ -66,6 +67,7 @@ const specifics={
   blood:'If Sion adds magic resistance, keep your passive on him to lower it. Your magic damage dealers can use that reduction when you fight the same target outside R.'
  },
  Garen:{
+  ryl:'His Q clears an existing slow. Stay between him and your carry so your passive applies it again after Q. Save E to pull him back if he runs past you.',
   liand:'His spin keeps him near you if he commits. That gives your passive time to refresh the burn. Check his health purchases before counting him as a main burn target.',
   rift:'His silence can delay W. Shield before he silences you if you are already low. Riftmaker needs time to ramp up before it heals you.'
  },
@@ -222,7 +224,7 @@ const defenseItems=new Set(['rand','steel','dead','unend','kaenic','force','vis'
 function importance(k,x,z,p){
  const h=x.has,c=!!z.cc,m=magical(x),d=physical(x),front=aoe(x),attack=h('A'),dive=h('D'),run=inRange(x),b=burst(x);
  const score={
-  ryl:badSlow(x.id)?0:p.a.peel&&dive?10:x.id==='Ashe'?9:h('L')?7:dive||h('M')?5:3,
+  ryl:badSlow(x.id)?0:peelTarget(p)?.threat.id===x.id?11:p.a.peel&&dive?10:x.id==='Ashe'?9:h('L')?7:dive||h('M')?5:3,
   gun:target(x)?(h('M')?5:8):front?1:3,
   rocket:h('L')?8:h('M')?6:front?1:3,
   dusk:melee(x)?8:run?2:4,
@@ -348,7 +350,8 @@ function pivot(k,p){
  const [alt,why]=pairs[k]||[];
  if(!alt||p.owned.includes(alt)||p.owned.includes(k))return null;
  const earlier=p.path.includes(alt)&&p.path.indexOf(alt)>p.path.indexOf(k)&&p.path.includes(k);
- return {key:alt,why,label:ITEMS[alt][0],earlier};
+ const already=p.path.includes(alt)&&p.path.includes(k)&&p.path.indexOf(alt)<p.path.indexOf(k);
+ return {key:alt,why,label:ITEMS[alt][0],earlier,already};
 }
 export function matchups(k,s,p,focus=''){
  const foes=p.a.foes.map(x=>{
@@ -393,6 +396,6 @@ export function explainItem(k,s,p,focus,portrait,opts={}){
  ${header&&!opts.compact?'<p class="whyHeader">'+header+'</p>':''}
  ${foes.slice(0,limit).map(row).join('')}
  ${foes.length>limit&&!opts.compact?`<details class="whyMore"${opts.expanded?' open':''}><summary><span class="moreLabel">See all ${foes.length} matchups</span><span class="lessLabel">Show fewer matchups</span></summary>${foes.slice(limit).map(row).join('')}</details>`:''}
- ${change&&!opts.compact?`<div class="whySwap"><b>${change.earlier?'Move '+change.label+' up':'Consider '+change.label}</b> ${change.why.replace(/^If /,'if ')}</div>`:''}</div>`;
+ ${change&&opts.showSwap!==false&&!opts.compact?`<div class="whySwap"><b>${change.already?'Keep '+change.label+' earlier':change.earlier?'Move '+change.label+' up':'Consider '+change.label}</b> ${change.why.replace(/^If /,'if ')}</div>`:''}</div>`;
 }
 

@@ -552,3 +552,39 @@ textarea{width:100%;background:#0d171b;border:1px solid var(--edge);padding:10px
 .sameSlot details{padding:8px 11px;margin-top:9px}
 .sameSlot details p{color:#c6d9d7;margin-top:6px}
 
+
+/* The draft and six-item order stay useful without in-game input. */
+.pathTargets{display:flex;gap:4px;align-items:center;justify-content:center;margin-top:auto;padding-top:0}
+.pathTargets .portrait{display:block;width:23px;height:23px;border-radius:50%;box-shadow:0 0 0 1px #607374}
+.pathitem[aria-pressed="true"] .pathTargets .portrait{box-shadow:0 0 0 1px var(--teal)}
+.pathitem .itemName{flex:1;line-height:1.18}
+.pathitem{gap:8px}
+.fightRows{margin:10px 0 8px;border-block:1px solid #92c6b537}
+.fightRow{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;text-align:left;width:100%;border-radius:0}
+.fightRow+.fightRow{border-top:1px solid #92c6b526}
+.fightRow:hover,.fightRow:focus-visible{background:#8cfdd009}
+.fightRow>.itemArt{margin-top:2px;box-shadow:0 0 0 1px #b6d6ca3b;border-radius:7px}
+.fightBody,.fightWhy{display:block}
+.fightTop{display:flex;gap:3px 12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;line-height:1.35}
+.fightTop b{color:#f0f7f4;font-size:.97rem}
+.fightAction{display:inline-flex;align-items:center;gap:4px;font-size:.91rem;font-weight:700;color:var(--teal)}
+.fightAction svg{transform:rotate(-90deg);flex-shrink:0}
+.fightRow:hover .fightAction{text-decoration:underline;text-underline-offset:3px}
+.fightWhy{color:#c0d6d0;line-height:1.43;font-size:.93rem;margin-top:3px;max-width:75ch}
+.fightRows+.whyTeam>.whyRow:first-child{border-top:0}
+#fightFlags{margin-top:18px;border-block:1px solid var(--edge)}
+#fightFlags summary{font-size:.95rem;cursor:pointer;font-weight:700;padding:12px 0;color:var(--teal)}
+#fightFlags summary span{float:right;color:#abc1c2;font-weight:400;font-size:.84rem}
+#fightFlags .field{margin:0 0 14px}
+#fightFlags .activeFlags{display:block;color:var(--gold);font-size:.88rem;line-height:1.4;font-weight:400;margin:5px 0 0}
+#fightFlags[open] .activeFlags{display:none}
+#fightFlags summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media(max-width:650px){
+ .fightRow{gap:9px;grid-template-columns:29px minmax(0,1fr)}
+ .fightRow>.itemArt{width:29px;height:auto}
+ .fightTop{display:grid;gap:4px}
+ .fightTop b{font-size:.95rem}
+ .fightWhy{font-size:.91rem}
+ .pathTargets .portrait{width:21px;height:21px}
+ .draftHeader{flex-wrap:wrap}
+}

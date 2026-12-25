@@ -6,7 +6,8 @@ import {teamView} from './teamView.js';
 import {preview,suggested} from './options.js';
 import {reviewWindow} from './itemReview.js';
 import {pets} from './loadout.js';
-import {explainItem,matchups} from './matchupCoach.js';
+import {explainItem,matchups} from './matchupCoach.js?v=2';
+import {fightAdvice} from './fightAdvice.js';
 import {paths,getPath,changePath} from './paths.js';
 import {enemyPick,pathHelp,pathInsights} from './pathView.js';
 import {evidenceSummary,explore,sameSlot} from './evidence.js';
@@ -189,24 +190,45 @@ function draft(){
 }
 function status(){
  const live=s.phase==='live';
+ const flagsOpen=!!$('state').querySelector('#fightFlags[open]');
  let html=`<div class="row"><h2>Game state</h2><div class="segment">${chips('phase',[['draft','Draft'],['live','In game']],s.phase)}</div></div>`;
- if(!live)html+='<p class="note">Treat later items as a starting plan. Switch to In game after each recall to mark purchases, flag threats and adjust your next item.</p>';
+ if(!live)html+='<p class="note">Your draft is enough. Select an item to see who it helps against and when to change the order. In game lets you track purchases or add details if you want.</p>';
  else{
   html+=`<div class="field"><div class="label">Your gold and level</div><div class="segment wide">${chips('gold',[[-1,'Behind'],[0,'Even'],[1,'Ahead']],s.gold)}</div></div>
     <label class="field"><span class="label">Biggest enemy threat</span><span class="selectframe"><select id="fed">${selects([['','No standout enemy'],...s.draft.slice(5).filter(Boolean).map(x=>[x,nam(x)])],s.fed)}</select></span></label>`;
   html+=`<div class="field"><div class="row"><span class="label">Damage hurting you most</span>${button('fightHelp',icon('info',17),'iconOnly','aria-label="Explain Auto and fight flags"')}</div><div class="segment wide">${chips('damage',[['auto','Auto'],['physical','Physical'],['magic','Magic']],s.defense?.split?'recap':s.damage)}</div>${s.defense?.split?button('defense','Using death recap · Edit split','plain'):''}</div>`;
   if(s.draft.slice(5).includes('Kayn'))html+=`<div class="field"><div class="label">Kayn’s form</div><div class="segment wide">${chips('form',[['auto','Unknown'],['red','Rhaast'],['blue','Assassin']],s.form)}</div></div>`;
-  html+=`<div class="field"><div class="row"><span class="label">What’s happening?${button('fightHelp',icon('info',16),'iconOnly','aria-label="Explain what’s happening"')}</span>${s.flags.length?button('unflag','Clear','plain'):''}</div><div class="tags">${Object.entries(flags).map(([id,label])=>button('flag',label,'tag',`data-value="${id}" aria-pressed="${s.flags.includes(id)}"`)).join('')}</div></div>
+  html+=`<details id="fightFlags"${flagsOpen?' open':''}><summary>What’s happening? <span>${s.flags.length?s.flags.length+' active':'Optional'}</span>
+   ${s.flags.length?'<small class="activeFlags">'+s.flags.map(key=>flags[key]).join(' · ')+'</small>':''}</summary>
+   <div class="field"><div class="row"><span class="label">Fight details${button('fightHelp',icon('info',16),'iconOnly','aria-label="Explain what’s happening"')}</span>${s.flags.length?button('unflag','Clear','plain'):''}</div><div class="tags">${Object.entries(flags).map(([id,label])=>button('flag',label,'tag',`data-value="${id}" aria-pressed="${s.flags.includes(id)}"`)).join('')}</div></div></details>
   <div class="field"><div class="row"><span class="label">Completed items</span>${button('inventory',icon('bag',15)+'Edit inventory','plain')}</div><div class="owned">${s.owned.map(x=>button('remove',itemImg(x,38)+icon('close',13),'bought',`data-value="${x}" title="Remove ${title(x)}" aria-label="Remove ${title(x)}"`)).join('')||'<span class="note">Add items you’ve finished to keep them in the build.</span>'}</div></div>`;
   if(p.next)html+=`<div class="quickbuy"><div class="row"><button class="quickinfo" data-action="iteminfo" data-value="${p.next}">${itemImg(p.next,40)}<span><small>${p.trial||s.force?'Preview':'Next buy'} · ${price(I[p.next][1])}</small><b>${title(p.next)}</b></span></button>${button('add',icon('check',15)+'Bought','plain',`data-value="${p.next}" aria-label="Bought ${title(p.next)}"`)}</div><p>${p.notes[p.next]}</p></div>`;
   else html+='<p class="note">All slots filled. Edit inventory to plan a swap.</p>';
  }
  $('state').innerHTML=html;
 }
+function pathButton(k,i,focus){
+ const targets=matchups(k,s,p).foes.filter(x=>!x.small).slice(0,2);
+ const owned=p.owned.includes(k),name=title(k),gold=price(I[k][1]);
+ const vs=targets.length?' · vs '+targets.map(x=>x.name).join(' and '):'';
+ const faces=targets.length?'<span class="pathTargets" aria-hidden="true">'+targets.map(x=>portrait(x.id,22)).join('')+'</span>':'';
+ const art='<span class="square">'+itemImg(k,62)+(owned?'<b>'+icon('check',14)+'</b>':'')+'</span>';
+ return button('detail',art+'<span class="itemName">'+name+'</span>'+faces,'pathitem'+(owned?' complete':''),
+  'data-value="'+k+'" title="'+name+' · '+gold+vs+'" aria-label="'+(i+1)+'. '+name+', '+gold+(owned?', purchased':'')+vs+'" aria-pressed="'+(focus===k)+'"');
+}
+function adviceRows(rows){
+ if(!rows.length)return '';
+ return '<section class="fightRows" aria-label="When to change your item order">'+rows.map(r=>{
+  const text='<span class="fightTop"><b>'+r.trigger+'</b><span class="fightAction">'+r.action+icon('chev',14)+'</span></span>';
+  const body=itemImg(r.show,34)+'<span class="fightBody">'+text+'<span class="fightWhy">'+r.why+'</span></span>';
+  return button('compareItems',body,'fightRow','data-value="'+r.base+'" data-other="'+r.other+'" aria-label="'+r.trigger+'. '+r.action+'. '+r.why+' Compare items"');
+ }).join('')+'</section>';
+}
 function drawBuild(){
  const expanded=!!$('build').querySelector('.whyMore[open]');
  const focus=detail&&p.path.includes(detail)?detail:(p.next||p.first);
  const has=p.owned.includes(focus),item=I[focus];
+ const cues=fightAdvice(s,p,focus);
  $('evidence').innerHTML=evidenceSummary(s,p,focus,profile);
  $('defense').innerHTML=defenseSummary(s,p);
  const actions=button('copy',icon('copy',16)+'Copy build','quiet');
@@ -219,11 +241,12 @@ function drawBuild(){
  ${modePanel()}
  ${loadoutStrip()}
  ${s.draft.some(i=>!i)?'<p class="partial">Provisional build · '+s.draft.filter(Boolean).length+' of 10 picked. Fill more slots to refine it.</p>':''}
- <div class="path">${p.path.map((k,i)=>button('detail',`<span class="square">${itemImg(k,62)}${p.owned.includes(k)?'<b>'+icon('check',14)+'</b>':''}</span><span class="itemName">${title(k)}</span>`,'pathitem'+(p.owned.includes(k)?' complete':''),`data-value="${k}" title="${title(k)} · ${price(I[k][1])}" aria-label="${i+1}. ${title(k)}, ${price(I[k][1])}${p.owned.includes(k)?', purchased':''}" aria-pressed="${focus===k}"`)).join('')}</div>
+ <div class="path">${p.path.map((k,i)=>pathButton(k,i,focus)).join('')}</div>
  ${p.trial||s.force&&!p.done.length?'<div class="trialMessage"><span>Preview · '+title(p.trial?.k||s.force)+' instead of '+title(p.trial?.base||p.nominal)+'</span>'+button('auto','Use recommended build','plain')+'</div>':''}
  <div class="focusitem"><div class="row"><div class="focusname"><span class="focuslabel">${label}</span><strong>${title(focus)}</strong><span class="gold">${icon('coin',16)}${price(item[1])}</span></div>
  ${button('iteminfo',icon('info',18),'iconOnly',`data-value="${focus}" aria-label="Item details" title="Item details"`)}</div>
- ${explainItem(focus,s,p,compareFoe,portrait,{expanded})}
+ ${adviceRows(cues)}
+ ${explainItem(focus,s,p,compareFoe,portrait,{expanded,showSwap:!cues.length})}
  ${live?`<div class="row purchase">${button(has?'remove':'add',icon(has?'close':'check',15)+(has?'Remove purchase':'Mark as bought'),'plain',`data-value="${focus}"`)}<span class="muted">${upcoming?(p.next===focus?'Then · ':'Next · ')+title(upcoming):p.next?'Final purchase':'All slots filled'}</span></div>`:''}</div>`;
  html+=coachCard(focus)+pathInsights(s,p,button,itemImg,compareFoe,portrait);
  html+='<div class="itemCheck"><div class="row"><h3>'+itemImg('liand',25)+'Liandry’s · '+p.burn.label+'</h3>'+button('burnReview','Check damage','plain')+'</div>'+(focus==='liand'?'':'<p>'+p.burn.why+'</p>')+'</div>';
@@ -388,10 +411,10 @@ function help(){
  <h3>Match evidence</h3><p>Select an item to see how often it won in that purchase slot. First items have separate samples for 72 enemy junglers. Opponents’ item choices are pooled. Before purchase checks the gold lead in a separate sample of specialist games. Neither your history nor a raw win rate changes your ranking.</p>
  <h3>Choose your mode</h3><p>Both modes use the same draft and in-game rules. Personalized adds side-by-side comparisons for the items and runes you select in My profile. History, wins and preferences never increase an item’s priority.</p>
  <h3>Team matchup</h3><p>Finish both drafts, then check which side has an easier fight and whether to press for an early lead. The item comparison shows the first slot changed by the interaction between the two teams. Match data and reasoning explains the timing signals.</p>
- <h3>Read your build</h3><p>Choose any item in Recommended build. Start with the two highlighted enemies, or expand the list to see every matchup. Select an enemy in Compare enemy builds to keep that champion in view as you switch items. Choose a build path to inspect the purchase shown on its card.</p><p>These tips use each champion’s abilities, the paths you chose and your in-game settings. Limited value means that enemy alone gives you a weak reason to buy the item. Check which other opponent it helps against. The tips are coaching rules, separate from match statistics.</p>
+ <h3>Read your build</h3><p>The portraits beneath each item show the enemies it can help against. Select an item for matchup tips. The “If” rows show what to watch for and why another item might move up. Select a row to compare the two purchases. You can do all of this in Draft. Select an enemy in Compare enemy builds to keep that champion in view as you switch items. Choose a build path to inspect the purchase shown on its card.</p><p>These tips use each champion’s abilities, the paths you chose and your in-game settings. Limited value means that enemy alone gives you a weak reason to buy the item. Check which other opponent it helps against. The tips are coaching rules, separate from match statistics.</p>
  <h3>Compare openings</h3><p>Rylai’s is a common jungle opener on Mobalytics. Lolalytics also shows Dusk and Dawn into Riftmaker. If you can land the first hit but lose contact, start Rylai’s. If you can weave attacks between spells, start Dusk and Dawn. Gunblade can turn a lead and a clean engage into a quick pick. You can also add it after buying health if fights are safe. Select an unbought item to compare alternatives. Preview a new order and return to the recommendation anytime.</p>
  <h3>Review Liandry’s</h3><p>Compare the Sion &amp; Cho’Gath draft with Nocturne &amp; Azir. Look for large health bars within reach of your passive. Select Check damage to estimate one burn or enter the tooltip damage and purchase time from a game. A low total can reflect a late purchase or few fights. A high total can come from a target that healed it all. Review whether it helped you win an important fight.</p>
- <h3>Adapt during play</h3><p>Switch to In game. Mark finished purchases, select the biggest threat and flag what changed. Use the damage type in your death recap to override the draft estimate. “Enemy autos me” refers to the champion you need to debuff. Clear flags or purchases to undo. The build keeps five legendary slots plus boots. If you want to try Gunblade into Hexplate, mark Gunblade as bought and select “Playing around R” when you can reliably force duels.</p>
+ <h3>Adapt during play</h3><p>The draft works on its own. For a next purchase, switch to In game and mark what you already own. What’s happening? contains optional adjustments if the fight differs from the draft. Use the damage type in your death recap to override the draft estimate. “Enemy autos me” refers to the champion you need to debuff. Clear flags or purchases to undo. The build keeps five legendary slots plus boots. If you want to try Gunblade into Hexplate, mark Gunblade as bought and select “Playing around R” when you can reliably force duels.</p>
  <h3>Before loading in</h3><p>Check the secondary pair, final shard, summoner spells and pet above the item order. Precision stays fixed. Change lets you try another secondary pair. Open Why these picks? to compare Flash and Ghost and see when a different pet would help.</p><p>Smite stays equipped. Flash favors instant dodges, wall crossings and getting into R range. Ghost favors longer fights and chases. Blue helps you flank, green absorbs the opener and red burns high-health targets. Pet effects come after evolution. These choices use champion abilities and team roles. They are separate from the item win-rate samples.</p>
  <h3>How to judge an item</h3><p>The game log compares items in the same slot when ahead, even or behind before the purchase. Record whether the item solved the problem separately from the match result. This applies xPetu’s lesson about selection bias. Other differences between games remain, so these counts cannot measure the effect of an item on win probability.</p>
  <h3>Data and limits</h3><p>PC Summoner’s Rift, patch 26.24. The roster contains all 173 champions on this patch. Hand-tagged champion traits estimate common builds, roles, crowd control, damage and sustain. Recommendations are coaching rules. They do not read your game client or predict a win rate. Drafts are saved only in this browser.</p>
@@ -481,7 +504,9 @@ function handle(el){
  if(a==='clear'){setDraft(blank());toast('New draft started');return}
  if(a==='copy')return copyBuild();
  if(a==='compare'){compare=!compare;return drawBuild()}
- if(a==='detail'){detail=v;return drawBuild()}
+ if(a==='detail'){
+   detail=v;drawBuild();$('build').querySelector('.pathitem[aria-pressed="true"]')?.focus({preventScroll:true});return;
+ }
  if(a==='iteminfo')return info(v);
  if(a==='swaps'){altOpen=!altOpen;return drawAnalysis()}
  if(a==='inventory')return inventory();
