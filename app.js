@@ -10,9 +10,10 @@ import {explainItem,matchups} from './matchupCoach.js?v=2';
 import {fightAdvice} from './fightAdvice.js';
 import {paths,getPath,changePath} from './paths.js';
 import {enemyPick,pathHelp,pathInsights} from './pathView.js';
-import {evidenceSummary,explore,sameSlot} from './evidence.js';
+import {evidenceSummary,explore,sameSlot} from './evidence.js?v=3';
 import {defenseSummary,defenseDialog} from './defenseView.js';
 import {lesson,comparison,test,studyKeys} from './learn.js';
+import {itemImg,itemEffect,itemGuide,installItemTips} from './itemGuide.js';
 const $=id=>document.getElementById(id);
 const SLOT='revenant:26.24:1';
 let s=fresh();
@@ -27,7 +28,6 @@ const price=n=>n.toLocaleString('en-US')+'g';
 const heading=i=>(i<5?'Your ':'Enemy ')+roles[i%5].toLowerCase();
 const nam=k=>C[k]?.name||'';
 const title=k=>I[k][0];
-const itemImg=(k,size=42)=>`<img class="itemArt" src="items/${k}.png" width="${size}" height="${size}" alt="">`;
 const portrait=(k,d=42)=>`<img class="portrait" src="portraits/${k}.webp" alt="" width="${d}" height="${d}">`;
 const runImg=(k,d=34)=>`<span class="runImg" style="--s:${d}px">${k==='LastStand'?icon('sword',24):''}<img src="${k==='LastStand'?'https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Sorcery/LastStand/LastStand.png':'runes/'+k.replaceAll(' ','')+'.png'}" alt="" width="${d}" height="${d}" referrerpolicy="no-referrer"></span>`;
 const treeName=(k)=>trees[k][0];
@@ -201,7 +201,7 @@ function status(){
   html+=`<details id="fightFlags"${flagsOpen?' open':''}><summary>What’s happening? <span>${s.flags.length?s.flags.length+' active':'Optional'}</span>
    ${s.flags.length?'<small class="activeFlags">'+s.flags.map(key=>flags[key]).join(' · ')+'</small>':''}</summary>
    <div class="field"><div class="row"><span class="label">Fight details${button('fightHelp',icon('info',16),'iconOnly','aria-label="Explain what’s happening"')}</span>${s.flags.length?button('unflag','Clear','plain'):''}</div><div class="tags">${Object.entries(flags).map(([id,label])=>button('flag',label,'tag',`data-value="${id}" aria-pressed="${s.flags.includes(id)}"`)).join('')}</div></div></details>
-  <div class="field"><div class="row"><span class="label">Completed items</span>${button('inventory',icon('bag',15)+'Edit inventory','plain')}</div><div class="owned">${s.owned.map(x=>button('remove',itemImg(x,38)+icon('close',13),'bought',`data-value="${x}" title="Remove ${title(x)}" aria-label="Remove ${title(x)}"`)).join('')||'<span class="note">Add items you’ve finished to keep them in the build.</span>'}</div></div>`;
+  <div class="field"><div class="row"><span class="label">Completed items</span>${button('inventory',icon('bag',15)+'Edit inventory','plain')}</div><div class="owned">${s.owned.map(x=>button('remove',itemImg(x,38)+icon('close',13),'bought',`data-value="${x}" aria-label="Remove ${title(x)}"`)).join('')||'<span class="note">Add items you’ve finished to keep them in the build.</span>'}</div></div>`;
   if(p.next)html+=`<div class="quickbuy"><div class="row"><button class="quickinfo" data-action="iteminfo" data-value="${p.next}">${itemImg(p.next,40)}<span><small>${p.trial||s.force?'Preview':'Next buy'} · ${price(I[p.next][1])}</small><b>${title(p.next)}</b></span></button>${button('add',icon('check',15)+'Bought','plain',`data-value="${p.next}" aria-label="Bought ${title(p.next)}"`)}</div><p>${p.notes[p.next]}</p></div>`;
   else html+='<p class="note">All slots filled. Edit inventory to plan a swap.</p>';
  }
@@ -214,7 +214,7 @@ function pathButton(k,i,focus){
  const faces=targets.length?'<span class="pathTargets" aria-hidden="true">'+targets.map(x=>portrait(x.id,22)).join('')+'</span>':'';
  const art='<span class="square">'+itemImg(k,62)+(owned?'<b>'+icon('check',14)+'</b>':'')+'</span>';
  return button('detail',art+'<span class="itemName">'+name+'</span>'+faces,'pathitem'+(owned?' complete':''),
-  'data-value="'+k+'" title="'+name+' · '+gold+vs+'" aria-label="'+(i+1)+'. '+name+', '+gold+(owned?', purchased':'')+vs+'" aria-pressed="'+(focus===k)+'"');
+  'data-value="'+k+'" aria-label="'+(i+1)+'. '+name+', '+gold+(owned?', purchased':'')+vs+'" aria-pressed="'+(focus===k)+'"');
 }
 function adviceRows(rows){
  if(!rows.length)return '';
@@ -243,8 +243,9 @@ function drawBuild(){
  ${s.draft.some(i=>!i)?'<p class="partial">Provisional build · '+s.draft.filter(Boolean).length+' of 10 picked. Fill more slots to refine it.</p>':''}
  <div class="path">${p.path.map((k,i)=>pathButton(k,i,focus)).join('')}</div>
  ${p.trial||s.force&&!p.done.length?'<div class="trialMessage"><span>Preview · '+title(p.trial?.k||s.force)+' instead of '+title(p.trial?.base||p.nominal)+'</span>'+button('auto','Use recommended build','plain')+'</div>':''}
- <div class="focusitem"><div class="row"><div class="focusname"><span class="focuslabel">${label}</span><strong>${title(focus)}</strong><span class="gold">${icon('coin',16)}${price(item[1])}</span></div>
- ${button('iteminfo',icon('info',18),'iconOnly',`data-value="${focus}" aria-label="Item details" title="Item details"`)}</div>
+ <div class="focusitem"><div class="row"><div class="focusname"><span class="focuslabel">${label}</span><strong data-guide="${focus}">${title(focus)}</strong><span class="gold">${icon('coin',16)}${price(item[1])}</span></div>
+ ${button('iteminfo',icon('info',18),'iconOnly',`data-value="${focus}" aria-label="Item details" data-guide="${focus}"`)}</div>
+ <div class="shopTouch">${itemEffect(focus)}</div>
  ${adviceRows(cues)}
  ${explainItem(focus,s,p,compareFoe,portrait,{expanded,showSwap:!cues.length})}
  ${live?`<div class="row purchase">${button(has?'remove':'add',icon(has?'close':'check',15)+(has?'Remove purchase':'Mark as bought'),'plain',`data-value="${focus}"`)}<span class="muted">${upcoming?(p.next===focus?'Then · ':'Next · ')+title(upcoming):p.next?'Final purchase':'All slots filled'}</span></div>`:''}</div>`;
@@ -399,7 +400,7 @@ function inventory(){
 function info(k){
  const it=I[k];
  openBox('Item details',`<div class="itemview">${itemImg(k,64)}<div><h3>${it[0]}</h3><span class="gold">${price(it[1])}</span></div></div>
- <p class="itemstats">${it[2]}</p><p>${it[3]}</p>
+ <p class="itemstats">${itemGuide(k).stats}</p>${itemEffect(k)}<p>${it[3]}</p>
  <div class="minihead">Build toward</div><p>${it[4]}</p>
  ${p.a.foes.length?'<div class="minihead">This matchup</div>'+explainItem(k,s,p,compareFoe,portrait):''}
  <div class="row modalfoot">${button('close','Done','primaryBtn')}</div>`,'smallModal');
@@ -543,5 +544,6 @@ modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundin
 modal.addEventListener('keydown',e=>{if(e.target.id==='query'&&(e.key==='Enter'||e.key==='ArrowDown')){e.preventDefault();const c=$('options').querySelector('button:not(:disabled)');if(c)e.key==='Enter'?c.click():c.focus()}});
 document.addEventListener('error',e=>{if(e.target?.closest?.('.runImg'))e.target.hidden=true},true);
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i,18));
+installItemTips();
 document.querySelector('.helpbutton').setAttribute('aria-label','How it works');
 render();

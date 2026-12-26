@@ -588,3 +588,21 @@ textarea{width:100%;background:#0d171b;border:1px solid var(--edge);padding:10px
  .pathTargets .portrait{width:21px;height:21px}
  .draftHeader{flex-wrap:wrap}
 }
+
+/* Item guide on the build path, in comparisons and in dialogs */
+[data-guide]:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:7px}
+[data-guide][tabindex]{cursor:help}
+.shopTip{position:fixed;z-index:1000;width:min(331px,100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;padding:15px 16px;color:var(--text);background:linear-gradient(145deg,#1c3333,#111f24 55%);border:1px solid #557b74;border-radius:13px;box-shadow:0 12px 42px #010508aa,0 2px 7px #01050888;text-align:left;font:400 .94rem/1.42 DM,Arial,sans-serif;overflow-wrap:anywhere}
+.shopTip[hidden]{display:none}
+.shopHead{display:flex;gap:11px;align-items:center}
+.shopHead img{border-radius:8px;box-shadow:0 0 0 1px #c7ebdf4d}
+.shopHead strong,.shopHead span,.shopEffect b{display:block}
+.shopHead strong{font-size:1.05rem;line-height:1.2}
+.shopHead span{color:var(--gold);font-size:.88rem;margin-top:2px}
+.shopStats{margin:10px 0;color:#c1d2d4;font-size:.88rem}
+.shopEffect{padding-top:10px;border-top:1px solid #395052}
+.shopEffect b{font-size:.85rem;color:var(--teal);margin:0 0 4px}
+.shopEffect p,.shopTip p{margin:0;font-size:inherit;line-height:1.43;color:inherit}
+.shopTip .shopHint{color:#b2c9ca;font-size:.88rem;margin-top:9px}
+.shopTouch{display:none}
+@media(hover:none){.shopTouch{display:block;margin:10px 0;font-size:.92rem}}
