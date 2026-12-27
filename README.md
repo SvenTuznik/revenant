@@ -1,27 +1,24 @@
-# Revenant
+# League of Legends planners
 
-[Open the planner](https://sventuznik.github.io/revenant/) · [Terms of use](https://sventuznik.github.io/revenant/about.html#terms) · [Privacy policy](https://sventuznik.github.io/revenant/about.html#privacy)
+[Revenant · Mordekaiser jungle](https://sventuznik.github.io/revenant/revenant/) · [Veil · Akali mid](https://sventuznik.github.io/revenant/veil/)
 
-A Mordekaiser jungle planner for League of Legends. Pick both teams to compare runes, summoner spells, jungle companions and item choices. The Team matchup tab explains game plans and their trade-offs.
+Both planners are static, patch 26.24 tools for Summoner’s Rift on PC. The original root and about links carry their query strings and fragments to Revenant. Existing drafts, profiles and game logs stay on the same origin. The Riot verification file stays at the site root.
 
-This static release targets Summoner’s Rift on PC, patch 26.24. It uses matchup rules and stored summaries. It has no live client connection and needs no account or API key. Personal drafts, preferences and the game log use browser storage and stay specific to the site address.
+- [Revenant](revenant/) keeps its original matchup logic, evidence files and fonts. [Terms](revenant/about.html#terms) · [Privacy](revenant/about.html#privacy)
+- [Veil](veil/) uses its own lane guides, planning rules, local storage and item reports. It reads the same champion roster, enemy traits, path adjustments, portraits, fonts and common item icons from Revenant. [Terms](veil/about.html#terms) · [Privacy](veil/about.html#privacy)
 
-## Try two drafts
+## Veil
 
-Choose **Sion & Cho’Gath** and inspect Liandry’s Torment. Both champions gain permanent health. Switch to **Nocturne & Azir** and check which targets you can reach long enough to keep the burn active. In either draft you can change enemy builds, mark purchased items and select fight conditions to test a different decision.
+Choose the opposing mid in the banner. Add either team in any order. Try Ahri and Zed to compare lane pressure, or the Galio example for an extended fight. Automatic recommendations use rules and can be explored with alternative openers or enemy builds. Personalized changes the comparison, leaving the default ranking alone.
 
-Standard and Personalized share the same recommendations. Personalized changes the comparisons you see. No personal win rate or item preference feeds the ranking.
+The item report covers 42 opposing mids. Each table in [results.js](veil/results.js) links to a Winrate.gg Ranked Solo/Duo, all-ranks mid matchup for game versions 16.23–16.24. These tables include boots as a slot. Starting loadouts and boots show observed counts. Slot data report rounded share instead of reconstructed counts. [MetaBot](https://metabot.gg/en/league/champion/Akali/build) provides the separate 26.24 Emerald+ build table, excluding boots. Snapshot assembled 27 December 2026. Completed builds select for gold, time and survival. Treat the results as associations.
 
-## Hosting
+Private study files are optional. The browser only needs a Veil/1 aggregate summary. Do not commit API keys, personal files, raw timelines, player identifiers, study exports or databases. No model probabilities are served to players.
 
-GitHub Pages can publish the root of the main branch directly. Keep the empty .nojekyll file alongside index.html. There is no build step. To preview locally, run the following command from the repository root and open http://localhost:8000/ in a browser.
+## Hosting and checks
 
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-The optional Python collector runs separately on the user’s computer. Keep keys, match IDs, raw timelines and personal data out of the repository and out of the website.
+GitHub Pages serves the root of main with .nojekyll and no build step. From this directory run **python -m http.server 8000 --bind 127.0.0.1** and open [Veil](http://localhost:8000/veil/) or [Revenant](http://localhost:8000/revenant/). Use **node verify.mjs** to check draft invariants and statistics.
 
 ## Credits
 
-Revenant is an independent fan project. Riot Games owns League of Legends and the related game art and trademarks. Riot Games does not sponsor or endorse this project. See Method & sources in the app for the dataset descriptions and limitations. Font licenses are included in the fonts directory.
+Riot Games owns League of Legends, trademarks and related game artwork. Riot does not sponsor or endorse either project. [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) provides champion, item and rune assets. Font licenses accompany the [shared fonts](revenant/fonts/).

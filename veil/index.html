@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veil · Akali Mid Planner</title>
+<meta name="description" content="Plan Akali mid matchups, runes, recalls and item order. Compare observed item results by opposing mid laner.">
+<meta name="theme-color" content="#100d17">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="art/banner.jpg">
+</head>
+<body>
+<header><div class="wrap row">
+<a class="brand" href="./"><img src="mark.svg" width="38" height="38" alt="">VEIL</a>
+<a class="other" href="../revenant/" title="Switch to Mordekaiser jungle">Revenant ↗</a>
+<div class="grow"></div>
+<button data-act="help"><span data-icon="book"></span><span class="wide">How it works</span></button>
+<button data-act="log"><span data-icon="edit"></span>My games</button>
+<button data-act="new" class="new"><span data-icon="plus"></span>New draft</button>
+</div></header>
+<section class="hero"><div class="wrap" id="hero"></div></section>
+<main class="wrap layout">
+<aside><div id="draft" class="panel"></div><div id="state" class="panel"></div><div id="local" class="panel"></div></aside>
+<article>
+<nav id="tabs" aria-label="Planner views"></nav>
+<div id="content"></div>
+</article>
+</main>
+<footer class="wrap">
+<div class="row"><strong>Veil · Akali mid</strong><a href="../revenant/">Revenant</a><button data-act="help">Method &amp; sources</button><a href="about.html#terms">Terms</a><a href="about.html#privacy">Privacy</a></div>
+<p>Veil isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
+</footer>
+<dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button class="close" data-act="close" aria-label="Close">✕</button></div><div id="dialog"></div></dialog>
+<div role="status" id="toast"></div>
+<noscript>This planner needs JavaScript enabled.</noscript>
+<script type="module" src="./app.js"></script>
+</body></html>
