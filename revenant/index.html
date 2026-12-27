@@ -7,7 +7,7 @@
 <title>Revenant — Mordekaiser Jungle Planner</title>
 <meta name="description" content="Draft a League of Legends matchup and plan your Mordekaiser jungle items, runes, summoner spells and pet. Adjust for the game as it unfolds.">
 <link rel="icon" href="crest.svg">
-<link rel="stylesheet" href="./style.css?v=3">
+<link rel="stylesheet" href="./style.css?v=4">
 <link rel="preload" href="fonts/bold.woff" as="font" type="font/woff" crossorigin>
 </head>
 <body>
@@ -21,18 +21,19 @@
 <section class="hero">
  <div class="wrap heroContent"><div class="eyebrow"><span data-i="jungle"></span> Jungle <i></i> Patch 26.24</div>
  <h1>Mordekaiser</h1>
- <p>Pick both teams to plan your runes, spells, jungle pet and items.</p>
+ <p>Pick both teams, then select an item to compare alternatives.</p>
  </div>
 </section>
 <main class="wrap layout">
 <div class="left">
-<section class="panel draftbox">
+<section id="phase" aria-label="Game state"></section>
+<section class="panel" id="state" aria-label="In-game adjustments" hidden></section>
+<section class="panel draftbox" id="teams">
  <div class="row draftHeader"><h2>Team draft</h2><div class="selectframe preset"><select aria-label="Load an example draft" id="preset"></select></div></div>
  <div class="sides"><span>Your team</span><span>Enemy team</span></div>
  <div id="draft"></div>
  <div class="row pathHelp"><button class="plain" data-action="pathHelp">Enemy builds <span data-i="info"></span></button><small>Set a path under each name.</small></div>
 </section>
-<section class="panel" id="state"></section>
 <section class="panel" id="evidence" aria-label="Match evidence"></section>
 </div>
 <div class="right">
@@ -59,5 +60,8 @@
 <dialog id="modal" aria-labelledby="dialog-title"><div id="dialogBody"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="announce" role="status" aria-live="polite" class="sr"></div>
-<script type="module" src="./app.js?v=3"></script>
+<script type="importmap">
+{"imports":{"./engine.js":"./engine.js?v=4","./fightAdvice.js":"./fightAdvice.js?v=4","./options.js":"./options.js?v=4","./itemGuide.js":"./itemGuide.js?v=4","./defenseView.js":"./defenseView.js?v=4","./gameView.js":"./gameView.js?v=4"}}
+</script>
+<script type="module" src="./app.js?v=4"></script>
 </body></html>

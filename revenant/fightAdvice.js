@@ -9,7 +9,7 @@ const short={
  zhon:'Zhonya’s',rand:'Randuin’s',force:'Force of Nature',vis:'Spirit Visage',jak:'Jak’Sho',cap:'Deathcap',
  dead:'Dead Man’s Plate',kaenic:'Kaenic Rookern',unend:'Unending Despair',morello:'Morello',thorn:'Thornmail',plate:'Hexplate'
 };
-const name=k=>short[k]||ITEMS[k][0];
+export const name=k=>short[k]||ITEMS[k][0];
 const defense=new Set(['jak','vis','force','kaenic','banshee','abyss','unend','dead','zhon','rand','thorn']);
 const instead={
  rift:'Riftmaker helps you survive longer.',
@@ -52,15 +52,15 @@ function peelTip(x,s){
 export function fightAdvice(s,p,k){
  const rows=[], {a,path,owned,first,burn,teams}=p;
  if(!a.foes.length||owned.includes(k)||!path.includes(k))return rows;
- const opening=k===first, main=opening||k===p.next;
- const limit=main&&!bootKeys.includes(k)?2:1;
+ const opening=k===first;
+
  const later=path.slice(path.indexOf(k)+1).filter(id=>!owned.includes(id)&&!bootKeys.includes(id));
  const slot=later[0];
  const available=(base,other)=>base&&other&&base!==other&&path.includes(base)&&!owned.includes(base)&&!owned.includes(other)&&(!path.includes(other)||path.indexOf(other)>path.indexOf(base));
  // A comparison can either explain keeping the current priority or preview
  // a legal change. Never offer an owned item, a duplicate or an earlier purchase.
  function add(base,other,trigger,why,keep=false){
-  if(rows.length>=limit||!available(base,other)||rows.some(r=>r.other===other||r.trigger===trigger))return;
+  if(!available(base,other)||rows.some(r=>r.other===other||r.trigger===trigger))return;
   if(!preview(s,p,base,other))return;
   const onPath=path.includes(other);
   const action=keep?'Keep '+name(base)+(onPath?' before ':' over ')+name(other):name(other)+(onPath?' before ':' over ')+name(base);
@@ -77,7 +77,7 @@ export function fightAdvice(s,p,k){
  const slow=a.foes.find(x=>profileFor(x,s).slow);
  const front=a.foes.filter(x=>burn.ids.includes(x.id));
  const sponge=front[0]||teams.them.front[0];
- const pen=a.mages.length||a.peel||a.gold<0?'blood':'void';
+ const pen=p.pen;
  const peeled=peelTarget(p);
  if(bootKeys.includes(k)){
   if(cc&&k!=='merc')add(k,'merc','If '+cc.name+'’s '+profileFor(cc,s).cc+' costs you W','Tenacity lets you respond sooner.'+(profileFor(cc,s).immune?' It won’t shorten the '+profileFor(cc,s).immune+'.':' Armor cannot shorten the control.'));
@@ -133,5 +133,140 @@ export function fightAdvice(s,p,k){
  }
  if(offense&&sponge&&burn.later&&!a.on('short')&&!a.on('lowhp'))add(k,'liand','If '+sponge.name+' stacks health and stays close','A larger health bar increases each burn tick. Repeated passive hits refresh it while you stay in range.');
  if(offense&&sponge&&!a.on('short'))add(k,'rift','If you stay on '+sponge.name+' but lose the long trade','Riftmaker adds healing after four seconds. Choose it when staying alive matters more than the initial hit.');
+ return rows;
+}
+
+// Short signs are useful even with no enemy draft. Specific fight advice wins
+// when available. Each sign refers to an observation, never an inferred lead.
+export const signs={
+ ryl:'They escape after your first hit',
+ dusk:'You can weave autos between spells',
+ rocket:'You can’t quite reach E or R range',
+ gun:'You have a safe flank and a lead',
+ rift:'You survive the opener but lose long trades',
+ liand:'High-HP targets stay in your passive',
+ blood:'Allied magic damage hits the same MR stacker',
+ void:'You duel an MR stacker alone in R',
+ plate:'You can reach your target and fight around R',
+ cap:'You have a big AP lead against low MR',
+ force:'Repeated magic hits wear you down',
+ kaenic:'One magic combo costs you most of your HP',
+ vis:'You survive long enough to use W repeatedly',
+ abyss:'Your mages focus the enemy next to you',
+ banshee:'One opening spell stops your engage',
+ jak:'You already have resists and fights last 5s',
+ rand:'Repeated crits decide fights',
+ zhon:'You can dodge a lethal combo with stasis',
+ dead:'Physical threats kite you on the approach',
+ unend:'Several enemies stay close for multiple pulses',
+ morello:'Healing wins fights and your team lacks a cut',
+ thorn:'The self-healer keeps attacking you',
+ merc:'Stuns or roots stop your W',
+ steel:'Basic attacks deal most of the damage',
+ swift:'Repeated slows keep you out of reach',
+ sorc:'You can safely burst low-MR targets'
+};
+export function alternatives(s,p,k,preferences=[]){
+ if(!p.path.includes(k)||p.owned.includes(k))return [];
+ const {a,path}=p, rows=[], index=path.indexOf(k);
+ const specific=fightAdvice(s,p,k).filter(row=>row.base===k&&!row.keep);
+ const add=(other,trigger,why)=>{
+  if(!other||other===k||rows.some(r=>r.other===other))return;
+  if(path.includes(other)&&path.indexOf(other)<index)return;
+  if(!preview(s,p,k,other))return;
+  const row=specific.find(r=>r.other===other);
+  rows.push({base:k,other,trigger:trigger||row?.trigger||signs[other],why:why||row?.why||ITEMS[other][3],
+    earlier:path.includes(other),delta:ITEMS[other][1]-ITEMS[k][1]});
+ };
+ const {on,damage}=a;
+ if(bootKeys.includes(k)){
+  if(on('cc'))add('merc');
+  if(on('slow'))add('swift');
+  if(on('crit')||on('auto')||damage==='physical')add('steel');
+  if(damage==='magic')add('merc');
+  for(const h of specific)add(h.other);
+  for(const key of bootKeys)add(key);
+  return rows;
+ }
+ const healer=a.foes.find(x=>profileFor(x,s).heal||x.has('V'));
+ const armor=damage==='physical'||damage==='auto'&&a.mag<.5;
+ const threat=a.fed||a.en('L')[0]||a.en('M')[0];
+ const tanks=a.foes.filter(x=>p.burn.ids.includes(x.id)||x.has('F'));
+ const tank=tanks[0]||a.fed;
+ const target=tank?.name||'Your target';
+ const mr=()=>{
+  if(p.pen==='blood')add('blood',target+' stacks MR and you fight together',
+    'Repeated hits reduce MR for you and '+(a.mages.length?names(a.mages):'nearby allies')+'. Keep sustain first if you die before they can follow.');
+  else add('void',target+' buys MR and you need solo damage','Penetration works immediately in R. You give up the health and shared reduction of Bloodletter’s.');
+ };
+ const heal=()=>{
+  if(on('anti'))return;
+  const reflect=a.reflect;
+  add(reflect?'thorn':'morello',healer?healer.name+(reflect?' heals while attacking you':' sustains through your damage'):null,
+   reflect?'Start with Bramble Vest if the healing target attacks you. It won’t cut a caster’s healing from a distance.':'An 800g Oblivion Orb may be enough. Hit whoever receives the heal and check whether an ally already covers them.');
+ };
+ if(on('burst'))add(armor?'zhon':'kaenic');
+ if(on('crit'))add('rand');
+ if(on('mr'))mr();
+ if(on('heal'))heal();
+ if(on('gap'))add('rocket');
+ if(on('kite')||on('peel')||on('slow'))add('ryl');
+ if(on('hp')&&!on('short'))add('liand');
+ if(on('brawl')&&!on('short'))add('rift');
+ if(on('stick'))add('dusk');
+ if(on('duel'))add('plate');
+ if(damage==='magic')add(on('brawl')||a.n('W')?'force':'kaenic');
+ if(damage==='physical')add(on('crit')?'rand':p.multi?'unend':a.kited?'dead':'zhon');
+ if(a.gold<0)add('ryl');
+ if(k==='rift'&&k!==p.first){
+  mr();
+  if(p.burn.later&&!on('lowhp')&&!on('short'))add('liand');
+  if(a.magic.some(x=>x.has('W')))add('force');
+  if(a.magic.some(x=>x.has('B')))add('kaenic');
+  if(a.n('R'))add('rand');
+  if(a.physical.some(x=>x.has('B')))add('zhon');
+  if(a.heal)heal();
+  if(!on('short'))add('dusk');
+ }
+ if(k==='ryl'&&!a.peel)add('dusk',a.setup?'You can auto after '+a.setup.name+' lands CC':null,'Spellblade rewards sustained contact. Keep the slow if you only get one hit before the enemy escapes.');
+ if(k==='dusk'&&threat)add('ryl',threat.name+' escapes after your first spell','Repeated slows let you land another attack and protect your carry. You give up Spellblade damage.');
+ if(k==='blood')add('void');
+ if(k==='void')add('blood');
+ if(k==='force')add('kaenic');
+ if(k==='kaenic')add('force');
+ if(k==='zhon')add('rand');
+ if(k==='rand')add('zhon');
+ for(const h of specific){
+  if(h.other==='liand'&&(on('lowhp')||on('short')))continue;
+  add(h.other);
+ }
+ if(a.heal)heal();
+ if(!defense.has(k)&&k!==p.first)mr();
+ if(p.burn.later&&!on('lowhp')&&!on('short'))add('liand');
+ if(!a.kited&&!a.tooFar)add('dusk');
+ if(!on('short'))add('rift');
+ if(!on('stick'))add('ryl');
+ if(p.multi)add('unend');
+ if(p.gunLater||p.pickWindow)add('gun');
+ for(const key of ['rocket','zhon','force','vis','rand','dead','kaenic','jak','plate','banshee','cap','dusk','ryl','rift','liand','gun']) {
+  if(rows.length>=7)break;
+  if(key==='gun'&&!p.gunLater&&!p.pickWindow||key==='liand'&&(on('lowhp')||on('short'))||key==='rift'&&on('short'))continue;
+  add(key);
+ }
+ // In a short fight there may be only two relevant rushes. Show the
+ // turning point for an extended fight without treating it as the current state.
+ if(rows.length<3&&k===p.first){
+  add('rift','Fights start lasting longer than four seconds','Riftmaker needs time to ramp up. Wait until you can survive the opening trade and keep hitting.');
+  add('liand','They switch to health and stay in reach','Recheck actual health purchases and contact time before committing to the burn.');
+ }
+ // Preferences only change the comparison list, never the computed plan.
+ const favorites=[...new Set(preferences)].filter(other=>other&&other!==k);
+ for(const other of favorites)add(other);
+ for(const [i,key] of favorites.entries()){
+  const j=rows.findIndex(r=>r.other===key);
+  if(j<0)continue;
+  rows[j].favorite=true;
+  if(j>2+i)rows.splice(2+i,0,...rows.splice(j,1));
+ }
  return rows;
 }

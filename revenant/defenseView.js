@@ -41,19 +41,19 @@ const num=(name,label,v,min,max,step=1)=>`<label>${label}<input id="${name}" typ
 function table(d,rows){
  return '<div class="defTable"><div><span>Purchase</span><span>Extra EHP</span><span>Per 100g</span></div>'+rows.map((r,i)=>`<div class="${i?'':'bestStat'}"><span>${r.name}<small>${fmt(r.gold)}g</small></span><b>+${fmt(r.gain)}</b><b>+${r.rate.toFixed(1)}</b></div>`).join('')+'</div>';
 }
-export function defenseDialog(open,s,p,done){
+export function defenseDialog(open,s,p,done,startRecap=false){
  const live=s.phase==='live',cfg=(live?s.defense:s.forecast)||{},base=model(s,p),[h,a,m]=base.vector.map(x=>+x.toFixed(1)),[ph,mg,tr]=splitPercent(base.recap);
  const choices=Object.entries(ITEMS).filter(([k])=>!base.items.includes(k)&&!bootKeys.includes(k)).sort((a,b)=>a[1][0].localeCompare(b[1][0]));
  const sel=(id,label,key)=>`<label>${label}<span class="selectframe"><select id="${id}">${choices.map(([k,v])=>'<option value="'+k+'" '+(key===k?'selected':'')+'>'+v[0]+'</option>').join('')}</select></span></label>`;
  const expected=p.tiebreak?.best||p.path.find(k=>!base.items.includes(k)&&!bootKeys.includes(k))||choices[0][0];
  const defPick=p.tiebreak?.other||p.path.find(k=>!base.items.includes(k)&&k!==expected&&['vis','zhon','rand','force','kaenic','jak','dead','unend','thorn','abyss'].includes(k))||choices.find(([k])=>k!==expected)[0];
- open('Defense check',`<form id="dform" class="defView">
+ open(startRecap?'Death recap':'Defense check',`<form id="dform" class="defView">
  <p>${live?'Use your current level and completed purchases. Enter the totals from your stat panel if you have them.':'Model a fight after '+ITEMS[p.first][0]+' and '+ITEMS[p.boot][0]+'. Switch to In game to enter current stats or a death recap.'}</p>
  <div class="defEntry">${num('dLevel','Level',base.level,1,18)}
  <label><input id="dShield" type="checkbox" ${base.shield?'checked':''}> One fully charged W</label></div>
  ${live?`<label><input type="checkbox" id="dManual" ${base.manual?'checked':''}> Enter my total stats including items</label>
  <div class="defInputs" id="dStats">${num('dHP','Max HP',h,1,30000,'any')}${num('dAR','Armor',a,0,2000,'any')}${num('dMR','MR',m,0,2000,'any')}</div>
- <label><input type="checkbox" id="dCustom" ${cfg.split?'checked':''}> Use damage taken from my last death</label>
+ <label><input type="checkbox" id="dCustom" ${cfg.split||startRecap?'checked':''}> Use damage taken from my last death</label>
  <div id="dSplit"><div class="defInputs">${num('dPhys','Physical %',ph,0,100)}${num('dMagic','Magic %',mg,0,100)}${num('dTrue','True %',tr,0,100)}</div>
  <small>Use the stats you had at that death. Percentages must add to 100. A manual split takes priority over Auto and the enemy build estimates.</small></div>`:''}
  <div id="dResult" aria-live="polite"></div>
@@ -101,4 +101,5 @@ export function defenseDialog(open,s,p,done){
  };
  $('dform').onsubmit=e=>{e.preventDefault();draw();if(!$('dSave').disabled)done(proposed)};
  draw();
+ if(live&&startRecap){$('dPhys').focus();$('dPhys').select()}
 }

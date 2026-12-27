@@ -606,3 +606,202 @@ textarea{width:100%;background:#0d171b;border:1px solid var(--edge);padding:10px
 .shopTip .shopHint{color:#b2c9ca;font-size:.88rem;margin-top:9px}
 .shopTouch{display:none}
 @media(hover:none){.shopTouch{display:block;margin:10px 0;font-size:.92rem}}
+
+/* Phase switch, quick purchase and fight controls */
+#phase{display:flex;gap:10px;align-items:center;margin-bottom:-9px;border-radius:13px;background:#0e191e;border:1px solid #2a4045;padding:4px}
+#phase .segment{flex:1;background:none;border:none;gap:5px;padding:0}
+#phase .chip{flex:1;padding:10px 3px;font-size:1rem;border-radius:9px;border:1px solid transparent}
+#phase .chip[aria-pressed=true]{background:linear-gradient(115deg,#1a3934,#1b302e);border-color:#336058;color:#a4f3de}
+.jumpBuild,.jumpState{display:none}
+#phase .chip[data-value=live]:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 1px currentColor;margin:0 9px 2px 0}
+#phase .chip[aria-pressed=true][data-value=live]:before{background:currentColor;box-shadow:0 0 9px #5fffc88a}
+body.inGame .heroContent{padding:15px 0 38px;min-height:0;display:flex;align-items:center;gap:18px}
+.inGame .heroContent p{display:none}
+.inGame .heroContent h1{font-size:1.65rem;margin:0;order:-1}
+.inGame .hero:before{background-position:calc(50% + min(22vw,365px)) 16%}
+#state{container-type:inline-size}
+#state[hidden],#build[hidden],#team[hidden],#defense[hidden],#analysis[hidden]{display:none}
+#state .field{margin-top:14px}
+#state .field .label{font-size:.9rem}
+#state .field .row{margin-bottom:6px;min-height:24px}
+#state .field .row .plain,#state .field .row .iconOnly{min-height:26px}
+#state .wide .chip{padding:7px 5px}
+#state small{font-size:.85rem;line-height:1.4;color:#a8bfbe;margin:0;display:block}
+#state .field>.label{margin:0}
+.buyNow .quickinfo{line-height:1.25}
+.buyNow .quickinfo small{font-size:.84rem!important;color:var(--teal)!important;margin-bottom:3px!important}
+.buyNow .quickinfo .itemArt{box-shadow:0 0 0 1px #4d7469}
+.buyNowBtn{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 12px;font-size:.9rem}
+.buyNowBtn:hover{background:#aeffe7}
+.ownedLine{margin-top:12px;border-bottom:1px solid #2a3d40;padding-bottom:12px;flex-wrap:wrap;gap:8px}
+.ownedLine .plain{margin-left:auto}
+.ownedLine .owned{gap:8px}
+.completeMessage{font-size:.91rem;color:var(--teal)}
+.quickFlags{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.quickFlags .tag,.tags .tag{display:flex;align-items:center;justify-content:center;gap:3px;line-height:1.15;padding:8px 3px;font-size:.85rem;min-height:37px}
+.tags .tag{padding:8px}
+.tag[aria-pressed=true]{border-color:#60cbb0;color:#93f6d7;font-weight:700}
+#state .splitRead,#state #fightFlags small,.enemyWatch>small{margin:8px 0 5px}
+#state #fightFlags{margin:6px 0 0;border:0}
+#state #fightFlags summary{display:flex;align-items:center;gap:5px;padding:6px 0;list-style:none;font-size:.86rem}
+#fightFlags summary::-webkit-details-marker,.morePanel>summary::-webkit-details-marker,.moreIdeas>summary::-webkit-details-marker{display:none}
+#fightFlags[open] summary svg,.morePanel[open]>summary>svg:last-child,.moreIdeas[open]>summary svg{transform:rotate(180deg)}
+#fightFlags[open]+.activeExtra{display:none}
+#state .enemyWatch{margin-top:10px;padding-top:11px;border-top:1px solid var(--edge)}
+.watchGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 6px}
+.watchFoe{border:1px solid transparent;display:flex;flex-direction:column;align-items:center;padding:5px 0;gap:5px;min-width:0;color:#cbdad9;line-height:1.17;text-align:center;font-size:.78rem}
+.watchFoe span{max-width:100%;overflow-wrap:anywhere}
+.watchFoe:hover{background:#1e3032}
+.watchFoe[aria-pressed=true]{color:var(--teal);background:#16342e;border-color:#437c6c}
+.watchFoe .portrait{border-radius:50%;outline:1px solid #5d6262}
+.watchFoe[aria-pressed=true] .portrait{outline:2px solid #7be9c8}
+.watchPath{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:10px 0}
+#state .watchPath select{height:34px;padding:4px 30px 4px 9px}
+.watchRead{font-size:.9rem;padding-top:6px}
+.watchRead .row,.field .row{flex-wrap:wrap;row-gap:3px}
+.watchRead p{color:#c3d6d2;line-height:1.45}
+.watchRead b{color:#e7f1ee}
+.watchRead [aria-pressed=true]{color:var(--gold)}
+#state .wipeFight{margin:10px auto -6px;font-size:.83rem}
+@container(max-width:335px){
+ .quickFlags .tag{font-size:.8rem;min-height:40px}
+ .quickFlags .tag[aria-pressed=true] svg{display:none}
+ .buyNow .quickinfo{font-size:.9rem}
+ .buyNowBtn{padding:9px 8px;font-size:.85rem}
+ .buyNowBtn svg{display:none}
+}
+
+/* Compare the selected purchase directly beneath the six slots. */
+.focusitem{background:linear-gradient(110deg,#172d2b,#122321);padding:14px 17px}
+.itemActions,.scenario,.scenarioBody strong,.scenarioCost,.scenarioBody{display:flex}
+.itemActions{gap:12px;align-items:center;flex:none}
+.focusitem .focusReason{font-size:.94rem;line-height:1.45;color:#c9deda;margin:4px 0 10px}
+.alternatives{border-top:1px solid #33504a;margin-top:12px}
+.alternatives>.row{padding:9px 0 5px}
+.alternatives h3{font-size:1rem;color:#eff6f4}
+.allOptions svg,.scenario>svg{transform:rotate(-90deg)}
+.scenario{width:100%;gap:12px;align-items:center;text-align:left;padding:10px 0;border-radius:0;border-bottom:1px solid #b5dbd420}
+.scenario:hover,.scenario:focus-visible{background:#72eaca0b}
+.scenario:hover strong{color:var(--teal)}
+.scenario>.itemArt{box-shadow:0 0 0 1px #63827b65}
+.scenarioBody{flex:1;flex-direction:column;gap:3px;min-width:0;line-height:1.3}
+.scenarioBody strong{color:#f0f4ee;font-size:.96rem;gap:8px;align-items:center;flex-wrap:wrap}
+.scenarioBody span{font-size:.89rem;color:#b3cdca}
+.scenarioBody em{font-style:normal;font-size:.75rem;color:var(--teal)}
+.scenarioCost{flex-direction:column;align-items:flex-end;color:var(--gold);font-size:.88rem;line-height:1.26;gap:4px}
+.scenarioCost small{color:#c4d6d2;font-size:.8rem;margin:0}
+.scenario>svg{color:var(--teal)}
+.moreIdeas>summary,.morePanel>summary{list-style:none;display:flex;align-items:center;cursor:pointer;gap:10px}
+.moreIdeas>summary{padding:10px 0;gap:5px;color:var(--teal);font-size:.87rem;font-weight:700;width:fit-content}
+.moreIdeas[open]>summary span:first-child,.moreIdeas:not([open])>summary span:nth-child(2){display:none}
+.moreIdeas>summary:hover,.morePanel>summary:hover{color:white}
+.moreIdeas>summary:focus-visible,.morePanel>summary:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.savedOption{color:var(--teal);font-size:.84rem}
+.hoverOptions{margin-top:10px;padding-top:8px;border-top:1px solid #40524e;font-size:.84rem}
+.hoverOptions>b{color:var(--teal)}
+.hoverOptions div{margin-top:5px;color:#c5d7d2}
+.hoverOptions strong{color:#eaf7f4}
+.hoverOptions small{margin-top:7px;font-size:.79rem;color:var(--teal)}
+.compareWindow{width:min(710px,95vw)}
+.comparisonGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.comparisonGrid .statrow b{font-size:.95rem;overflow-wrap:anywhere}
+.compareWindow .studyItem small.label{font-size:.78rem;color:var(--teal);margin:0 0 8px}
+.trade{margin:14px 0 9px;font-size:.94rem;color:#d1e1df}
+.trade p{margin-top:4px}
+.trade b{font-size:1rem;color:#eef5f0}
+.trade small{font-size:.89rem;color:var(--gold);margin-top:5px}
+.compareControls{padding:5px 0 8px}
+.compareTips{margin-top:15px}
+.compareTips .whyTeam{margin:5px 0 0}
+.compareTips .whyRow{border:none;padding:0}
+.morePanel{border-top:1px solid var(--edge)}
+.morePanel>summary{padding:14px 0;line-height:1.28;font-size:.96rem;color:#d8e8e5;font-weight:700}
+.morePanel>summary>svg{color:var(--teal)}
+.morePanel>summary>svg:last-child{color:#91afab}
+.morePanel>summary small{font-weight:400;margin:0 0 0 auto;color:#9db7b5;font-size:.85rem;text-align:right}
+.morePanel>summary>span{min-width:0;flex:1}
+.morePanel[open]>summary{color:var(--teal)}
+.morePanel[open]{padding-bottom:14px}
+#focusMatch{border-color:#92c6b529;margin-bottom:-8px}
+#focusMatch>summary{padding:11px 0}
+#focusMatch .faces{gap:4px}
+#focusMatch .faces img{border-radius:50%}
+#buildPaths{margin-top:16px}
+#buildPaths .readPath,#liveRunes #runes{margin:0}
+#liveRunes{margin:12px 0 0;border-bottom:1px solid var(--edge)}
+#liveRunes summary{padding:12px 0}
+#liveRunes+.path{margin-top:16px}
+#build .itemCheck{margin-top:0}
+#build .itemCheck h3{font-size:.93rem}
+#build .itemCheck p{font-size:.89rem}
+#evidence,#defense,#analysis{padding-block:0}
+#evidence>.morePanel,#defense>.morePanel,#analysis>.morePanel{border:0}
+#evidence>.morePanel>summary,#defense>.morePanel>summary,#analysis>.morePanel>summary{padding:18px 0}
+#evidence .morePanel .row h2,#defense .morePanel .row h2,#analysis .morePanel .row h2,#buildPaths .readPath h3{display:none}
+#evidence .morePanel[open]>summary,#defense .morePanel[open]>summary,#analysis .morePanel[open]>summary{padding-bottom:4px}
+#evidence .morePanel[open],#defense .morePanel[open],#analysis .morePanel[open]{padding-bottom:19px}
+@media(max-width:1020px){
+ .morePanel>summary{gap:7px}
+ #evidence .morePanel>summary small{display:none}
+ .scenario{gap:9px}
+ .focusitem{padding:11px 13px}
+}
+@media(max-width:865px){
+ html{scroll-padding-top:76px}
+ #phase{margin:0 0 12px;position:sticky;top:6px;z-index:5;box-shadow:0 0 0 7px #090f12ed,0 7px 20px #03090a66}
+ #phase .chip{font-size:.92rem}
+ .jumpBuild,.jumpState{display:flex;padding:0 8px;min-height:40px}
+ .jumpState{color:#bed1cd}
+ body.inGame #teams{order:1}
+ .inGame .heroContent h1{font-size:1.38rem}
+ .inGame .heroContent .eyebrow{font-size:.7rem;gap:5px}
+ .inGame .heroContent{gap:9px}
+ #viewNav{margin-bottom:12px}
+}
+@media(max-width:610px){
+ #phase{gap:3px}
+ #phase .chip{min-height:40px;padding:8px 1px}
+ .jumpBuild,.jumpState{padding-inline:6px;font-size:.85rem}
+ .scenario{gap:8px;padding-block:11px}
+ .scenario>.itemArt{width:31px;height:31px}
+ .scenarioBody strong{font-size:.9rem}
+ .scenarioBody span{font-size:.84rem}
+ .scenarioCost,.allOptions{font-size:.82rem}
+ .scenarioCost small{font-size:.75rem}
+ .scenario>svg{width:12px}
+ .focusitem .row{align-items:center}
+ .focusitem .focusname{gap:4px 7px}
+ .focusitem .focusReason{font-size:.9rem;margin-top:8px}
+ .focusitem{padding:10px 11px}
+ .itemActions{gap:6px}
+ .itemActions .plain svg{display:none}
+ .alternatives .row{flex-wrap:wrap;gap:3px}
+ .alternatives h3{font-size:.94rem}
+ .comparisonGrid{grid-template-columns:minmax(0,1fr)}
+ .compareControls .primaryBtn{font-size:.92rem;padding:10px 13px}
+ .morePanel>summary small{font-size:.8rem}
+ .morePanel>summary{font-size:.9rem}
+ #build .itemCheck .row{flex-wrap:wrap}
+ #buildPaths summary small,#analysis summary small,#defense summary small{display:none}
+}
+@media(max-width:385px){
+ .jumpBuild svg,.heroContent .eyebrow i{display:none}
+ #phase .chip{font-size:.85rem}
+ .scenario>svg{display:none}
+ .scenarioCost{font-size:.79rem}
+ .scenarioBody strong{font-size:.86rem}
+ .inGame .heroContent .eyebrow{font-size:.62rem}
+ .focusitem .itemActions{flex-wrap:wrap;max-width:66px;justify-content:end}
+}
+
+.buyReason{font-size:.85rem;color:#becfcc;margin-top:10px}
+.buyReason>summary,.shopTouch>summary{cursor:pointer;color:#b7d2ce}
+.buyReason>summary:hover,.shopTouch>summary:hover{color:var(--teal)}
+.buyReason p{margin-top:7px;line-height:1.4}
+#dform .modalfoot{position:sticky;bottom:0;padding-bottom:12px;background:var(--panel)}
+@media(min-width:866px){
+ body:not(.inGame) .heroContent{min-height:183px;padding:22px 0 44px}
+}
+@media(max-width:610px){
+ #dform .modalfoot button{font-size:.87rem;padding-inline:7px}
+}

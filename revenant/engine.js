@@ -14,7 +14,7 @@ export const example=[
  ['Gnar','Mordekaiser','Yone','Caitlyn','TahmKench','Aatrox','Nocturne','Azir','Ashe','Velkoz'],
  ['Nasus','Mordekaiser','Zed','AurelionSol','Veigar','Garen','Sion','Chogath','Sivir','Lux']
 ];
-export const fresh=()=>({draft:[...example[0]],phase:'draft',gold:0,fed:'',flags:[],owned:[],force:'',rune:'',form:'auto',damage:'auto',builds:{},observed:{}});
+export const fresh=()=>({draft:[...example[0]],phase:'draft',gold:0,watch:'',fed:'',flags:[],owned:[],force:'',rune:'',form:'auto',damage:'auto',builds:{},observed:{}});
 export const blank=()=>['','Mordekaiser','','','','','','','',''];
 export const ITEMS={
  gun:['Hextech Gunblade',3000,'80 AP · 40 AD · 10% omnivamp','Slow one target for 1.5s to line up E, or use the active as allied control ends. Your Q uses the bonus AD. The trade-off is zero health.','Hextech Alternator · 1,100g'],
@@ -47,7 +47,7 @@ export const ITEMS={
 export const bootKeys=['steel','merc','swift','sorc'];
 export const firstKeys=['gun','ryl','dusk','rocket','liand','rift'];
 export const flags={
- safe:'Safe flank',peel:'Need to peel',gap:'Can’t get in',kite:'Getting kited',burst:'Dying to burst',brawl:'Long fights',short:'Short fights',area:'Hitting multiple targets',hp:'Stacking HP',lowhp:'Little bonus HP',mr:'Stacking MR',crit:'Heavy crit',heal:'Heavy healing',anti:'Ally covers healing',duel:'Playing around R',slow:'Repeated slows',cc:'Chain CC',auto:'Enemy autos me'
+ safe:'Safe flank',peel:'Need to peel',gap:'Can’t get in',kite:'Getting kited',stick:'Landing autos',burst:'Dying to burst',brawl:'Long fights',short:'Short fights',area:'Hitting multiple targets',hp:'Stacking HP',lowhp:'Little bonus HP',mr:'Stacking MR',crit:'Heavy crit',heal:'Heavy healing',anti:'Ally covers healing',duel:'Playing around R',slow:'Repeated slows',cc:'Chain CC',auto:'Enemy autos me'
 };
 export const trees={
  scale:['Sorcery','Transcendence','Gathering Storm','Scaling','Haste buys more Q and W casts. Gathering Storm rewards a quiet early game and longer matches.'],
@@ -100,8 +100,8 @@ export function assess(s,live=false){
  const gold=u?s.gold:0, health=!on('lowhp')&&(burn.rush||n('H')>=2), long=on('brawl')||n('F')>=3;
  const strongCC=on('cc')||n('C')>=3||!!(fed&&fed.has('C')&&fed.has('B')&&fed.dmg==='m');
  const aa=en('A').filter(a=>a.dmg!=='m');
- const tooFar=on('gap')||(!on('safe')&&!setup&&n('L')>=3);
- const kited=on('kite')||on('slow')||n('L')>=3;
+ const tooFar=on('gap')||(!on('stick')&&!on('safe')&&!setup&&n('L')>=3);
+ const kited=on('kite')||on('slow')||!on('stick')&&n('L')>=3;
  const hpBlock=burn.later||on('mr');
  const safe=!!(back.length&&gold>=0&&!peel&&!on('burst')&&!on('gap')&&!on('kite')&&!on('cc')&&!on('slow')&&!on('brawl')&&!hpBlock&&(on('safe')||((engage.length>0||tanks.length>0&&al('C').length>0)&&back.length>=2&&(n('C')<4||reliable&&!fed&&n('C')===4)&&n('H')<2&&(!fed||!fed.has('D')&&!fed.has('B')))));
  
@@ -144,8 +144,8 @@ function compute(s,useTeam){
  const health=burn.rush&&!on('short');
  const teams=strategy(a);
  const screen=useTeam&&teams.exposed&&!on('safe')&&!on('gap');
- const seek=useTeam&&teams.outzone&&!on('safe')&&!on('peel')&&!on('kite');
- const tempo=useTeam&&teams.keepUp&&!on('safe');
+ const seek=useTeam&&teams.outzone&&!on('stick')&&!on('safe')&&!on('peel')&&!on('kite');
+ const tempo=useTeam&&teams.keepUp&&!on('safe')&&!on('stick');
  const slugfest=useTeam&&teams.attrition&&!tooFar&&!kited;
  const crossfire=useTeam&&teams.magicZone&&mag>=.31&&!on('burst')&&!on('crit')&&!on('auto')&&!fed&&a.damage==='auto';
  const owned=u?s.owned:[],done=owned.filter(x=>!bootKeys.includes(x)),haveBoot=owned.find(x=>bootKeys.includes(x));
@@ -153,7 +153,7 @@ function compute(s,useTeam){
  const phys=fed?.dmg==='p'||mag<=.46&&!fed,ccNames=list(a.hard,'their crowd control');
  const hits=list(aa,'physical attacks'),sustain=list(en('V'),'their healing');
  const wantsMR=on('mr')||(mages.length>=2&&burn.later&&n('F')>=2);
- const pen=take(mages.length||peel||gold<0?'blood':'void','blood','void');
+ const pen=on('duel')&&!peel&&gold>=0?'void':mages.length||peel||gold<0?'blood':'void';
  const contact=foes.filter(x=>(x.has('F')||x.has('D'))&&!x.has('L'));
  const shortTrade=on('short')||!on('brawl')&&!health&&(on('burst')||contact.length<2&&(kited||n('B')>=3||tooFar));
  const fighter=!shortTrade&&(on('brawl')||long||slugfest);
@@ -175,7 +175,14 @@ function compute(s,useTeam){
  const canPick=read.canPick&&!screen&&!seek, pickWindow=canPick&&read.pickWindow,gunLater=canPick&&read.gunLater;
  const gunWhy=screen?'Several divers can reach '+teams.us.star.name+'. Cover your carry before chasing a kill. A single brief slow leaves your backline exposed.':seek?'You need a way through the poke first. A slow only helps after the target is in range.':read.gunWhy;
  const canDuel=!needsControl&&!tooFar&&!kited&&!health&&!long&&!on('mr')&&!on('brawl');
- const chase=foes.length>=3&&(kited||n('M')>=3||n('L')>=2&&n('F')<2);
+ // Mobility alone is a weak reason to rush a slow when allies can chain catches.
+ // Keep ranged pressure, a peel assignment and explicit live problems separate.
+ const catchers=a.allies.filter(x=>x.has('C')&&!['Teemo','Soraka'].includes(x.id)||x.has('E')&&x.has('K'));
+ const covered=useTeam&&teams.full&&catchers.length>=2&&catchers.some(x=>x.has('E'))&&n('L')<=2&&n('M')<=3;
+ const chaseDraft=foes.length>=3&&(n('M')>=3||n('L')>=2&&n('F')<2);
+ const chase=kited||chaseDraft&&!covered&&!on('stick');
+ const contactRead=!needsControl&&!tooFar&&!screen&&!seek&&!tempo&&(on('stick')||covered&&chaseDraft);
+ const access=on('stick')?'You’re landing attacks between spells.':list(catchers,'Your allies')+' can chain their crowd control.';
  // Common starts are Rylai’s for contact and Dusk and Dawn for repeated hits.
  // Niche rushes require a concrete matchup need or a confirmed live opening.
  // A longer fight also benefits the burn. Keep a strong HP read when targets
@@ -229,6 +236,10 @@ function compute(s,useTeam){
  if(screen)notes.ryl='Keep '+list(teams.them.dive)+' off '+teams.us.star.name+'. The repeated slow gives your carry more time to attack after the dive.';
  if(seek)notes.rocket='Your team lacks a clean engage into '+list(teams.them.poke)+'. Approach from fog and dash the last gap into E or R range.';
  if(crossfire)notes.force='Multiple ranged threats, including '+list(teams.them.range.filter(x=>x.dmg==='m'))+', can keep dealing magic damage. Build MR and movement speed before adding another damage item if those hits are landing.';
+ if(contactRead){
+  notes.dusk=access+' Weave in attacks for Spellblade. Switch to Rylai’s if targets escape after the first hit.';
+  if(fighter)notes.rift=access+' Stay in the fight for four seconds to start healing. Switch if they burst you down first.';
+ }
  const scores={};
  const add=(k,v)=>{if(k&&ITEMS[k]&&(k!=='unend'||multi))scores[k]=Math.max(scores[k]||0,v)};
  if(shortTrade){
@@ -260,6 +271,7 @@ function compute(s,useTeam){
  if(on('gap')&&!['gun','rocket'].includes(first))add('rocket',98);
  if(on('kite')||on('peel')||on('slow'))add('ryl',99);
  if(on('brawl'))add('rift',98);
+ if(on('stick')&&contactRead&&!fighter&&!priority&&!health)add('dusk',88);
  if(earlyBurn)add('liand',99);
  if(on('crit')||on('auto'))add(armor,99);
  if(on('mr')||wantsMR)add(pen,on('mr')?102:61);
@@ -315,6 +327,6 @@ function compute(s,useTeam){
  swap('rift',flex,'If you survive the opener but lose extended fights.');
  if(!haveBoot)swap(boot==='merc'?'steel':'merc',boot,boot==='merc'?'If enemy basic attacks take over.':'If stuns and roots stop your W.');
  if(tiebreak&&(!path.includes(tiebreak.best)||path.includes(tiebreak.other)&&path.indexOf(tiebreak.best)>path.indexOf(tiebreak.other)))tiebreak=null;
- return {a,teams,burn,shortTrade,cleanSetup,gunLater,tiebreak,first,alt,short,nominal,notes,gunWhy,canPick,pickWindow,multi,main,owned,done,boot,next,...loadout,path,warning,runes,swaps:swaps.slice(0,3),
+ return {a,teams,burn,contactRead,pen,shortTrade,cleanSetup,gunLater,tiebreak,first,alt,short,nominal,notes,gunWhy,canPick,pickWindow,multi,main,owned,done,boot,next,...loadout,path,warning,runes,swaps:swaps.slice(0,3),
   bootFirst:path[0]===boot,total:path.reduce((sum,k)=>sum+ITEMS[k][1],0)};
 }

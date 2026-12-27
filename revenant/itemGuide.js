@@ -56,7 +56,7 @@ export const itemEffect=k=>{
  return g?`<div class="shopEffect"><b>${g.label}</b><p>${g.effect}</p></div>`:'';
 };
 
-export function installItemTips(){
+export function installItemTips(compareTips=()=>''){
  const tip=document.createElement('aside');
  tip.className='shopTip';
  tip.id='shop-tip';
@@ -97,7 +97,7 @@ export function installItemTips(){
   if(!g)return;
   active=el;
   tip.innerHTML=`<div class="shopHead"><img width="40" height="40" alt="" src="items/${k}.png"><div><strong>${g.name}</strong><span>${g.cost.toLocaleString('en-US')} gold</span></div></div>
-   <div class="shopStats">${g.stats}</div>${itemEffect(k)}<p class="shopHint">${g.tip}</p>`;
+   <div class="shopStats">${g.stats}</div>${itemEffect(k)}<p class="shopHint">${g.tip}</p>${el.matches('.pathitem')?compareTips(k):''}`;
   (el.closest('dialog')||document.body).append(tip);
   tip.hidden=false;
   const r=el.getBoundingClientRect(),pad=10,gap=7,w=document.documentElement.clientWidth,h=window.innerHeight;

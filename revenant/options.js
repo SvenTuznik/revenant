@@ -13,6 +13,23 @@ export function preview(s,p,base,k){
  const next=path.find(x=>!p.owned.includes(x))||null;
  return {...p,trial:{base,k,index},path,next,first,boot,swaps:[],tiebreak:null,total:path.reduce((n,x)=>n+ITEMS[x][1],0)};
 }
+// Register each incompatibility once so the most recent observation wins.
+const conflicts=[['brawl','short'],['hp','lowhp'],['anti','heal'],
+ ...['peel','gap','kite','burst','cc','slow','brawl'].map(k=>['safe',k]),
+ ...['kite','gap'].map(k=>['stick',k])];
+export function toggleFlag(active,key){
+ if(active.includes(key))return active.filter(k=>k!==key);
+ return [...active.filter(k=>!conflicts.some(pair=>pair.includes(key)&&pair.includes(k))),key];
+}
+// Watching is informational. Only a confirmed priority receives extra weight.
+export function watchEnemy(s,id){
+ if(id&&!s.draft.slice(5).includes(id))return s;
+ return {...s,watch:id===s.watch?'':id,fed:''};
+}
+export function prioritize(s){
+ if(!s.watch||!s.draft.slice(5).includes(s.watch))return s;
+ return {...s,fed:s.fed===s.watch?'':s.watch};
+}
 const choices={
  ryl:['dusk','rift','rocket'],rift:['dusk','liand','ryl'],liand:['rift','dusk','ryl'],dusk:['ryl','rift','gun'],gun:['ryl','dusk','rift'],rocket:['ryl','dusk','rift'],
  force:['vis','kaenic','jak'],vis:['force','kaenic','jak'],kaenic:['force','vis','banshee'],jak:['vis','zhon','force'],unend:['zhon','dead','rand'],
