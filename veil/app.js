@@ -47,7 +47,7 @@ function paint(){
  $('state').innerHTML=row('<h3>Game state</h3>',btn('state',p.live?'Edit inputs':'Adjust',0,'link'))+
  (p.live?note(`${s.gap==='even'?'Even lane':s.gap==='ahead'?'Ahead':'Behind'} · ${s.owned.length} items owned${s.priority?' · Watch '+name(s.priority):''}`)+btn('resetState','Back to draft',0,'link'):note('Optional adjustments for gold, enemy threats and items you own.'));
  $('local').innerHTML=row('<h3>'+ (personal?'Personalized':'Standard')+'</h3>',btn('prefs','Preferences',0,'link'))+note(personal?`Comparing ${title(watch)} alongside the standard plan.`:'Recommendations use draft and matchup rules.')+
- btn('study',sample?`Study loaded · ${fmt(sample.n)} games`:'Load private study',0,'link');
+ btn('study',sample?`Study · ${fmt(sample.states?.["*"]?.find(r=>r[0]===6)?.[1]||sample.n)} games`:'Load private study',0,'link');
  $('tabs').innerHTML=['Lane plan','Build & runes','Team matchup','Item stats'].map(t=>btn('tab',t,t,t===tab?'selected':'',t===tab?'aria-current="page"':'')).join('');
  $('content').innerHTML=tab==='Lane plan'?lane(record):tab==='Build & runes'?build():tab==='Team matchup'?team():report();
 }
@@ -136,13 +136,32 @@ function report(){
  table(['Path','Games','Wins','Share','Median'],overall.map(([path,w,share,t,n])=>[path.split(' ').map(k=>item(k,30,false)).join(' › '),fmt(n),pct(w),pct(share),t]))+note('Completed builds select for players who could buy them. Mejai’s is a clear example of a purchase often made with an existing lead.')+link(metabot,'MetaBot · December 26, 2026'))+studyBlock(mid)
 }
 const delta=n=>{const d=Math.round(n*10)/10;return `<span class="${d>0?'up':d<0?'down':''}">${d>0?'+':''}${d.toFixed(1)} pp</span>`};
+let studyMid='*';
 function studyBlock(mid){
- const bucket=sample?.lanes?.[mid]||[],arch=sample?.source==='archive';
  if(!sample)return card('Private research',note('Import Veil-summary.json from your study or Veil-recovered.json from the archive. Player and match IDs stay off the site.'),btn('study','Load file',0,'link'));
- const intro=arch?'Recovered Mordekaiser jungle games · '+sample.n+' usable timelines. Akali players cannot be grouped, so these rows are excluded from training.':sample.n+' role-verified games · '+sample.players+' players. The probability model is evaluated offline on unseen players.';
- const summary=sample.ten?.[mid];
- const ten=summary?group('Lane at 10 minutes',`Median across ${summary[0]} games · ${summary[1]} gold · ${summary[2]} CS · ${summary[3]} XP relative to ${name(mid)}.`):'';
- return card(arch?'Recovered sample':'Private research',note(intro)+(bucket.length?group('First non-boot item vs '+name(mid),'Observed wins only. Small groups can be misleading.')+table(['Item','Wins','Games','Players'],bucket.map(([k,n,w,u])=>[title(k),w,n,arch?'Unknown':u]))+ten:note('No first-item rows for this opponent. Choose an opponent from the matchup list.')),btn('study','Change file',0,'link'))
+ const arch=sample.source==='archive',snap=sample.states||{};
+ const keys=[...new Set([...Object.keys(sample.lanes),...Object.keys(snap)])].filter(k=>k!=='*').sort((a,b)=>name(a).localeCompare(name(b)));
+ const key=studyMid||(keys.includes(mid)?mid:'*');
+ const selector=sel('privateMid',[['*','All lanes'],...keys.map(k=>[k,name(k)])],key,'Private study opponent');
+ const intro=arch?'Recovered Mordekaiser jungle games · '+sample.n+' usable timelines on 26.24. Akali players cannot be grouped, so these rows are excluded from training.':sample.n+' role-verified games · '+sample.players+' players. The probability model is evaluated offline on unseen players.';
+ let bucket=sample.lanes[key]||[];
+ if(key==='*'){
+  const combined=new Map();
+  for(const [k,n,w] of Object.values(sample.lanes).flat()){
+   const row=combined.get(k)||[k,0,0,null];row[1]+=n;row[2]+=w;combined.set(k,row)
+  }
+  bucket=[...combined.values()]
+ }
+ const perLane=key!=='*'&&!arch;
+ const summary=sample.ten?.[key],points=snap[key]||[];
+ const diff=v=>'<span class="'+(v>0?'up':v<0?'down':'')+'">'+(v>0?'+':'')+v+'</span>';
+ const timing=points.length?group('Lane differences',arch?'Six minutes covers all ranked recoveries, including older patches and snapshots. Later readings require a complete 26.24 timeline. Values are medians versus the opposing mid.':'Median difference versus the opposing mid at each available minute. Wins refer to the full match.')+
+  table(['Time','Games','Wins','Gold','CS','XP'],points.map(([m,n,w,g,c,x])=>[m+' min',n,w,diff(g),diff(c),diff(x)])):
+  summary?group('Lane at 10 minutes','Median across '+summary[0]+' games · '+summary[1]+' gold · '+summary[2]+' CS · '+summary[3]+' XP relative to '+name(key)+'.'):'';
+ const items=bucket.length?group('First non-boot item','Observed wins on 26.24 only. Small groups can be misleading.')+
+  table(['Item','Wins','Games',...(perLane?['Players']:[])],[...bucket].sort((a,b)=>b[1]-a[1]).map(([k,n,w,u])=>[title(k),w,n,...(perLane?[u]:[])])):
+  note('No complete first-item history for this selection.');
+ return card(arch?'Recovered sample':'Private research',note(intro)+timing+items+btn('study','Change or unload file',0,'link'),selector)
 }
 function picker(i){
  slot=i;scope='role';
@@ -213,8 +232,15 @@ async function loadStudy(file){
   if(typeof d.ten!=='object')throw Error();
   for(const [id,row] of Object.entries(d.ten))if(!Object.hasOwn(C,id)||!Array.isArray(row)||row.length!==4||!row.every(x=>Number.isFinite(x)&&Math.abs(x)<10000000)||!int(row[0]))throw Error();
  }
- sample=d;modal.close();tab='Item stats';reportMid=d.lanes[p.mid]?p.mid:Object.keys(d.lanes)[0]||'';paint();$('content').lastElementChild.scrollIntoView({block:'center'});toast('Private summary loaded into memory.')
- }catch{$('fileWarn').textContent='Choose a valid Veil-summary.json for patch 16.24.'}
+ if(d.states!=null){
+  if(typeof d.states!=='object'||Array.isArray(d.states))throw Error();
+  for(const [id,rows] of Object.entries(d.states)){
+   if((id!=='*'&&!Object.hasOwn(C,id))||!Array.isArray(rows)||rows.length>3)throw Error();
+   for(const a of rows)if(!Array.isArray(a)||a.length!==6||![6,10,14].includes(a[0])||!int(a[1])||!int(a[2])||a[2]>a[1]||!a.slice(3).every(x=>Number.isFinite(x)&&Math.abs(x)<10000000))throw Error();
+  }
+ }
+ studyMid='*';sample=d;modal.close();tab='Item stats';reportMid='';paint();$('content').lastElementChild.scrollIntoView({block:'center'});toast('Private summary loaded into memory.')
+ }catch{$('fileWarn').textContent='Choose a valid Veil-summary.json or Veil-recovered.json for patch 16.24.'}
 }
 for(const e of document.querySelectorAll('[data-icon]')){e.innerHTML=icon(e.dataset.icon);e.parentElement.setAttribute('aria-label',e.parentElement.textContent.trim())}
 $('dialog').addEventListener('input',e=>{if(e.target.id==='find')fill()});
@@ -225,7 +251,8 @@ document.addEventListener('change',e=>{
  if(id==='file')return loadStudy(e.target.files[0]);
  if(id==='example'&&+v>=0){s=fresh(+v);reportMid='';tab='Lane plan'}
  else if(id==='compare'){compare=v;if(personal){watch=v;write('prefs',{mode:personal,watch})}}
- else if(id==='reportMid')reportMid=v;
+ else if(id==='reportMid'){reportMid=v;studyMid=''}
+ else if(id==='privateMid')studyMid=v;
  else if(['keystone','force'].includes(id))s[id]=v;
  else if(id==='gold'){e.target.value=s.gold;return}
  else return;
@@ -263,7 +290,7 @@ document.addEventListener('click',async e=>{
  case 'item':return show(title(v),row(art(v,52),I[v][1]?'<strong>'+fmt(I[v][1])+' gold</strong>':'')+group('What it does',I[v][2])+(p.explain[v]?group('In your draft',p.explain[v]):'')+(stats[p.mid]?.slots[v]?group('Observed vs '+name(p.mid),stats[p.mid].slots[v].map((x,i)=>x?`Slot ${i+1} · ${pct(x[0])} wins · ${x[1]}% share`:'').filter(Boolean).join('<br>'))+note('Winrate.gg · 26.23–26.24 · All ranks. Slots include boots.'):''));
  case 'runes':return show('Rune page',page());
  case 'stage':stage=v;break;
- case 'report':reportMid=v;paint();$('tabs').scrollIntoView();return;
+ case 'report':studyMid='';reportMid=v;paint();$('tabs').scrollIntoView();return;
  case 'csv':return saveCSV();
  case 'study':return show('Load a private study',note('Select Veil-summary.json from VeilReports or Veil-recovered.json from the private archive. This file stays in browser memory. Never select a key or player history.')+'<input type="file" id="file" accept=".json"><p id="fileWarn"></p>'+(sample?btn('forget','Unload summary',0,'link'):''));
  case 'forget':sample=null;break;
