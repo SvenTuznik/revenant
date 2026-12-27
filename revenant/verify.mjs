@@ -5,6 +5,15 @@ import {toggleFlag,preview,watchEnemy,prioritize} from './options.js';
 import {alternatives,signs} from './fightAdvice.js';
 import {CHAMPS} from './champions.js';
 const sample=(i,other={})=>({...fresh(),draft:example[i],phase:'live',...other});
+// One draft that reproduces the Rylai's / Mercury's / Riftmaker build.
+const flex=sample(0,{draft:['Yone','Mordekaiser','Syndra','Jinx','Thresh','Maokai','Nocturne','Azir','Twitch','Karma']});
+const flexPlan=plan(flex);
+assert.deepEqual(flexPlan.path,['ryl','merc','rift','force','liand','dead']);
+const choices=alternatives(flex,flexPlan,'rift');
+assert.deepEqual(choices.slice(0,3).map(r=>r.other),['blood','liand','force']);
+assert(choices.some(r=>r.other==='rand'&&r.trigger.includes('Twitch')));
+assert.equal(choices.find(r=>r.other==='liand').earlier,true);
+assert.equal(choices.find(r=>r.other==='blood').earlier,false);
 const long=sample(5,{owned:['ryl','steel']});
 const p=plan(long);
 assert.equal(p.next,'rift');

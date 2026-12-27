@@ -88,7 +88,7 @@ function coachCard(focus){
   return button('compareItems',itemImg(k,36)+text+cost+icon('chev',16),'scenario',
    `data-value="${focus}" data-other="${k}" aria-label="Compare ${title(k)} with ${title(focus)}. ${r.trigger}. ${action}. ${deltaPrice(r.delta)}"`);
  };
- const more=rows.length>3?`<details class="moreIdeas"><summary><span>${rows.length-3} more scenarios</span><span>Fewer scenarios</span>${icon('chev',15)}</summary>${rows.slice(3).map(option).join('')}</details>`:'';
+ const more=rows.length>3?`<details class="moreIdeas"><summary><span>${rows.length-3} more scenario${rows.length===4?'':'s'}</span><span>Fewer scenarios</span>${icon('chev',15)}</summary>${rows.slice(3).map(option).join('')}</details>`:'';
  const pref=rows.find(r=>r.favorite);
  const saved=profile.mode==='personalized'&&profile.watch.includes(focus);
  const openLabel=button('compareItems','All options '+icon('chev',15),'plain allOptions',`data-value="${focus}" data-other="${rows[0]?.other||''}"`);

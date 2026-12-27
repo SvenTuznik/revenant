@@ -63,12 +63,17 @@ export function installItemTips(compareTips=()=>''){
  tip.setAttribute('role','tooltip');
  tip.hidden=true;
  let active=null, pending=null, enter, leave, keyboard=false;
+ // A click redraws all six buttons under a stationary pointer. Don't reopen the
+ // hover card over the comparison until the user leaves that item.
+ let selectedKey='';
  // Attach to the whole item button so the icon, label and keyboard focus agree.
  // Non-button illustrations get a focus target without nesting controls.
  function decorate(root){
   for(const img of root.matches('[data-shop-item]')?[root]:root.querySelectorAll('[data-shop-item]')){
    const k=img.dataset.shopItem, guide=itemGuide(k);
    if(!guide)continue;
+   // Keep comparison text readable. The icon still offers the shop tooltip.
+   if(img.closest('.scenario')){img.dataset.guide=k;continue}
    const owner=img.closest('button,label,.microScore,.statrow,.petChoice,.otherPick,.itemview')||img;
    owner.dataset.guide=k;
    if(owner.tagName==='BUTTON')continue;
@@ -125,6 +130,8 @@ export function installItemTips(compareTips=()=>''){
   if(e.pointerType==='touch')return;
   if(tip.contains(e.target)){clearTimeout(leave);return}
   const el=e.target.closest('[data-guide]');
+  if(selectedKey&&el?.matches('.pathitem')&&el.dataset.guide===selectedKey)return;
+  selectedKey='';
   if(el)request(el,180);
  });
  document.addEventListener('pointerout',e=>{
@@ -135,11 +142,13 @@ export function installItemTips(compareTips=()=>''){
  document.addEventListener('focusin',e=>{
   if(!keyboard)return;
   const el=e.target.closest('[data-guide]');
-  if(el)request(el);else hide();
+  if(el&&!(selectedKey&&el.matches('.pathitem')&&el.dataset.guide===selectedKey))request(el);else hide();
  });
  document.addEventListener('focusout',e=>{if(e.target===active||e.target===pending)hide()});
  document.addEventListener('keydown',e=>{
   keyboard=true;
+  selectedKey=['Enter',' '].includes(e.key)?e.target.closest?.('.pathitem')?.dataset.value||'':'';
+  if(selectedKey)hide();
   if(e.key==='Escape'&&(active||pending)){
    if(active){e.preventDefault();e.stopPropagation()}
    hide();
@@ -147,6 +156,7 @@ export function installItemTips(compareTips=()=>''){
  },true);
  document.addEventListener('pointerdown',e=>{
   keyboard=false;
+  selectedKey=e.target.closest('.pathitem')?.dataset.value||'';
   if(tip.contains(e.target))return;
   const el=e.target.closest('[data-guide]');
   if(e.pointerType==='touch'&&el&&!el.closest('button,label,input')){
