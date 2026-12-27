@@ -14,7 +14,7 @@ import {enemyPick,pathHelp,pathInsights} from './pathView.js';
 import {evidenceSummary,explore,sameSlot} from './evidence.js?v=3';
 import {defenseSummary,defenseDialog} from './defenseView.js';
 import {lesson,comparison,test,studyKeys} from './learn.js';
-import {itemImg,itemEffect,itemGuide,installItemTips} from './itemGuide.js';
+import {itemImg,itemEffect,itemGuide,installItemTips,focusSelection} from './itemGuide.js';
 const $=id=>document.getElementById(id);
 const SLOT='revenant:26.24:1';
 let s=fresh();
@@ -573,7 +573,7 @@ function handle(el){
  if(a==='detail'){
    detail=v;status();drawBuild();
    const chosen=$('build').querySelector('.pathitem[aria-pressed="true"]');
-   chosen?.focus({preventScroll:true});
+   focusSelection(chosen);
    // Keep the path in reach while exposing the decision at the bottom of a screen.
    const card=$('selectedItem').getBoundingClientRect(),top=chosen.getBoundingClientRect().top;
    const shift=Math.min(card.top+Math.min(357,card.height)+20-innerHeight,top-80);

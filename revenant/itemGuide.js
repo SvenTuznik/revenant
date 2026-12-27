@@ -56,6 +56,17 @@ export const itemEffect=k=>{
  return g?`<div class="shopEffect"><b>${g.label}</b><p>${g.effect}</p></div>`:'';
 };
 
+// Selecting an item replaces its button. The browser can immediately hover
+// the replacement even if the mouse hasn't moved. Let the comparison show.
+const justSelected=new WeakSet();
+export function focusSelection(el){
+ if(!el)return;
+ justSelected.add(el);
+ const release=()=>justSelected.delete(el);
+ el.addEventListener('pointerleave',release,{once:true});
+ el.addEventListener('blur',release,{once:true});
+ el.focus({preventScroll:true});
+}
 export function installItemTips(compareTips=()=>''){
  const tip=document.createElement('aside');
  tip.className='shopTip';
@@ -63,9 +74,6 @@ export function installItemTips(compareTips=()=>''){
  tip.setAttribute('role','tooltip');
  tip.hidden=true;
  let active=null, pending=null, enter, leave, keyboard=false;
- // A click redraws all six buttons under a stationary pointer. Don't reopen the
- // hover card over the comparison until the user leaves that item.
- let selectedKey='';
  // Attach to the whole item button so the icon, label and keyboard focus agree.
  // Non-button illustrations get a focus target without nesting controls.
  function decorate(root){
@@ -114,6 +122,7 @@ export function installItemTips(compareTips=()=>''){
   el.setAttribute('aria-describedby',[el.getAttribute('aria-describedby'),tip.id].filter(Boolean).join(' '));
  }
  function request(el,delay=0){
+  if(justSelected.has(el))return hide();
   clearTimeout(leave);
   if(active===el||pending===el)return;
   hide(); pending=el;
@@ -130,8 +139,6 @@ export function installItemTips(compareTips=()=>''){
   if(e.pointerType==='touch')return;
   if(tip.contains(e.target)){clearTimeout(leave);return}
   const el=e.target.closest('[data-guide]');
-  if(selectedKey&&el?.matches('.pathitem')&&el.dataset.guide===selectedKey)return;
-  selectedKey='';
   if(el)request(el,180);
  });
  document.addEventListener('pointerout',e=>{
@@ -142,13 +149,11 @@ export function installItemTips(compareTips=()=>''){
  document.addEventListener('focusin',e=>{
   if(!keyboard)return;
   const el=e.target.closest('[data-guide]');
-  if(el&&!(selectedKey&&el.matches('.pathitem')&&el.dataset.guide===selectedKey))request(el);else hide();
+  if(el)request(el);else hide();
  });
  document.addEventListener('focusout',e=>{if(e.target===active||e.target===pending)hide()});
  document.addEventListener('keydown',e=>{
   keyboard=true;
-  selectedKey=['Enter',' '].includes(e.key)?e.target.closest?.('.pathitem')?.dataset.value||'':'';
-  if(selectedKey)hide();
   if(e.key==='Escape'&&(active||pending)){
    if(active){e.preventDefault();e.stopPropagation()}
    hide();
@@ -156,7 +161,6 @@ export function installItemTips(compareTips=()=>''){
  },true);
  document.addEventListener('pointerdown',e=>{
   keyboard=false;
-  selectedKey=e.target.closest('.pathitem')?.dataset.value||'';
   if(tip.contains(e.target))return;
   const el=e.target.closest('[data-guide]');
   if(e.pointerType==='touch'&&el&&!el.closest('button,label,input')){
