@@ -1,7 +1,9 @@
 // Run from the repository with node revenant/verify.mjs. No production data.
 import assert from 'node:assert/strict';
 import {plan,fresh,example,blank,bootKeys,firstKeys,flags,ITEMS,incompat} from './engine.js';
-import {toggleFlag,preview,watchEnemy,prioritize} from './options.js';
+import {toggleFlag,preview} from './options.js';
+import {levels,readRatings,rateThreat,watchEnemy} from './threats.js';
+import {gameView} from './gameView.js';
 import {alternatives,signs} from './fightAdvice.js';
 import {CHAMPS} from './champions.js';
 const sample=(i,other={})=>({...fresh(),draft:example[i],phase:'live',...other});
@@ -29,16 +31,47 @@ assert.equal(preview(long,p,'rift','steel'),null);
 assert.equal(preview(long,p,'rift','ryl'),null);
 assert.equal(alternatives(long,p,'ryl').length,0);
 const watched=watchEnemy(long,'Azir');
-assert.equal(watched.fed,'');
+assert.deepEqual(watched.threats,{});
 assert.deepEqual(plan(watched).path,p.path);
 assert.equal(plan(watched).a.mag,p.a.mag);
-const marked=prioritize(watched);
-assert.equal(marked.fed,'Azir');
-assert(plan(marked).a.mag>p.a.mag);
-assert.equal(prioritize(marked).fed,'');
-assert.deepEqual(plan(prioritize(marked)).path,p.path);
+const marked=rateThreat(watched,'Azir','big');
+const both=rateThreat(marked,'Ashe','big');
+const crowned=rateThreat(both,'Azir','carry');
+const moved=rateThreat(crowned,'Ashe','carry');
+assert.deepEqual(readRatings({...long,fed:'Azir'}),{Azir:'big'});
+assert.deepEqual(readRatings({...long,threats:{Azir:'carry',Ashe:'carry',Gnar:'medium',Velkoz:'wrong'}}),{Azir:'carry',Ashe:'big'});
+assert.deepEqual(readRatings({...marked,draft:example[0]}),{});
+assert.equal(rateThreat(marked,'Gnar','big'),marked);
+assert.equal(rateThreat(marked,'Azir','wrong'),marked);
+assert.deepEqual(watchEnemy(marked,'Ashe').threats,marked.threats);
 assert.equal(watchEnemy(marked,'Azir').watch,'');
 assert.equal(watchEnemy(marked,'Gnar').watch,'Azir');
+assert.deepEqual(plan(rateThreat(marked,'Azir','big')).path,p.path);
+const effect=level=>plan(rateThreat(long,'Azir',level)).a.mag;
+assert(effect('none')<p.a.mag&&p.a.mag<effect('medium')&&effect('medium')<effect('big')&&effect('big')<effect('carry'));
+assert.equal(plan(rateThreat(long,'Azir','medium')).a.priority,false);
+assert.deepEqual(plan(both).a.focus.map(x=>x.id),['Azir','Ashe']);
+assert.deepEqual(plan(both).path.slice(2,4),['rand','force']);
+assert.deepEqual(plan(rateThreat(rateThreat(long,'Ashe','big'),'Azir','big')).path,plan(both).path);
+assert.equal(plan(crowned).next,'force');
+assert.equal(plan(moved).next,'rand');
+assert.deepEqual(moved.threats,{Azir:'big',Ashe:'carry'});
+assert.deepEqual(rateThreat(moved,'Ashe','carry').threats,{Azir:'big'});
+assert.deepEqual(plan({...crowned,phase:'draft'}).path,plan({...long,phase:'draft'}).path);
+assert.equal(plan({...crowned,defense:{split:[.9,.1,0]}}).a.mag,.1);
+assert.equal(plan({...moved,damage:'magic'}).a.damage,'magic');
+assert.deepEqual(plan({...crowned,observed:{Azir:'ad'}}).owned,long.owned);
+const markup=gameView(moved,plan(moved),'rift',{
+ button:(type,html,cls,attributes)=>'<button data-action="'+type+'" '+attributes+'>'+html+'</button>',
+ chips:()=>'',portrait:()=>'',selects:()=>'',nam:k=>CHAMPS[k].name
+},false);
+assert.equal(markup.match(/data-action="threat"/g).length,20);
+assert.equal(markup.match(/role="toolbar"/g).length,5);
+assert.equal(markup.match(/tabindex="0"/g).length,5);
+for(const level in levels)assert.equal(markup.split('aria-label=').filter(s=>s.split('"')[1]?.endsWith(levels[level].label)).length,5);
+assert.match(markup,/Ashe · Sole hypercarry" aria-pressed="true"/);
+assert.match(markup,/Azir · Big threat" aria-pressed="true"/);
+assert.doesNotMatch(markup,/data-action="priority"/);
 assert.deepEqual(toggleFlag(['kite','cc','gap'],'stick'),['cc','stick']);
 assert.deepEqual(toggleFlag(['stick'],'kite'),['kite']);
 assert.deepEqual(toggleFlag(['stick'],'gap'),['gap']);
@@ -98,9 +131,39 @@ for(const [i,draft] of example.entries()){
  for(const id of draft.slice(5)){
   const watch=watchEnemy(sample(i),id);
   assert.deepEqual(plan(watch).path,base.path);
-  check(prioritize(watch));
+  for(const level in levels)check(rateThreat(watch,id,level));
  }
 }
+// All five-opponent combinations of Auto and the four choices with at most one crown.
+let lineups=0;
+function verifyRatings(n,state){
+ if(n<5){
+  const id=state.draft[n+5];
+  verifyRatings(n+1,state);
+  for(const level in levels){
+   if(level==='carry'&&Object.values(state.threats).includes('carry'))continue;
+   verifyRatings(n+1,rateThreat(state,id,level));
+  }
+  return;
+ }
+ const q=plan(state);
+ assert.deepEqual(q.path.slice(0,2),long.owned);
+ assert.equal(new Set(q.path).size,6);
+ assert.deepEqual(q.runes,p.runes);
+ assert.equal(q.spell,p.spell);
+ assert.equal(q.pet,p.pet);
+ assert(q.a.mag>=0&&q.a.mag<=1);
+ if(q.a.carry){
+  assert.equal(q.a.focus.length,1);
+  assert.equal(q.a.focus[0].id,q.a.carry.id);
+  if(q.a.carry.dmg==='m')assert(q.a.mag>.79);
+  if(q.a.carry.dmg==='p')assert(q.a.mag<.21);
+ }
+ lineups++;
+}
+verifyRatings(0,long);
+assert.equal(lineups,2304);
+console.log(lineups,'threat combinations passed.');
 const pool=Object.keys(CHAMPS).filter(k=>k!=='Mordekaiser');
 let seed=453;
 const random=a=>a[(seed=seed*16807%2147483647)%a.length];

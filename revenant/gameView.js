@@ -3,6 +3,7 @@ import {paths,getPath} from './paths.js';
 import {itemImg} from './itemGuide.js';
 import {icon} from './icons.js';
 import {matchups} from './matchupCoach.js';
+import {levels} from './threats.js';
 
 const quick=['kite','gap','stick','burst','brawl','crit','hp','mr','heal'];
 const groups=[
@@ -12,6 +13,30 @@ const groups=[
 ];
 const title=k=>ITEMS[k][0];
 const price=k=>ITEMS[k][1].toLocaleString('en-US')+'g';
+
+// The same shapes appear in the key and controls, so color is optional.
+const marks={
+ none:'M5 12h14',
+ medium:'m5 15 7-7 7 7',
+ big:'m5 11 7-6 7 6M5 19l7-6 7 6',
+ carry:'M4 17 2 6l6 5 4-8 4 8 6-5-2 11zM5 21h14'
+};
+const mark=key=>'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+(key==='carry'?2:2.8)+'"><path d="'+marks[key]+'"/></svg>';
+const ratings=Object.entries(levels);
+const legend=ratings.map(([key,level])=>'<span data-level="'+key+'">'+mark(key)+level.short+'</span>').join('');
+
+function enemyControls(s,id,watch,{button,portrait,nam}){
+ const selected=s.threats[id], name=nam(id);
+ const photo=button('watch',portrait(id,34)+'<span>'+name+'</span>','watchFoe',
+  `data-value="${id}" aria-pressed="${watch===id}" aria-label="Watch ${name} for matchup tips" title="${name} · Matchup tips"`);
+ const buttons=ratings.map(([key,level],i)=>{
+  const pressed=selected===key;
+  return button('threat',mark(key),'threatBtn',
+   `data-value="${id}" data-level="${key}" aria-label="${name} · ${level.label}" aria-pressed="${pressed}" title="${name} · ${level.label}${pressed?' · Tap to clear':''}" tabindex="${pressed||!selected&&!i?0:-1}"`);
+ }).join('');
+ return `<div class="threatColumn">${photo}
+  <div class="ratings" role="toolbar" aria-label="${name} threat rating" aria-describedby="ratingHint">${buttons}</div></div>`;
+}
 
 export function gameView(s,p,focus,{button,chips,portrait,selects,nam},expanded){
  const flag=id=>button('flag',(s.flags.includes(id)?icon('check',13):'')+flags[id],'tag',
@@ -29,16 +54,15 @@ export function gameView(s,p,focus,{button,chips,portrait,selects,nam},expanded)
  const opponents=s.draft.slice(5).filter(Boolean);
  const watch=opponents.includes(s.watch)?s.watch:'';
  const tip=watch&&matchups(focus,s,p,watch).foes.find(x=>x.id===watch);
- const portraits=opponents.map(id=>button('watch',portrait(id,34)+'<span>'+nam(id)+'</span>','watchFoe',
-  `data-value="${id}" aria-pressed="${watch===id}" aria-label="Watch ${nam(id)}"`)).join('');
+ const portraits=opponents.map(id=>enemyControls(s,id,watch,{button,portrait,nam})).join('');
+ const hasRatings=opponents.some(id=>s.threats[id]);
  const path=watch?`<label class="watchPath"><span>${nam(watch)}’s items</span><span class="selectframe"><select class="enemyPath" id="watchBuild" data-foe="${watch}" aria-label="Observed build for ${nam(watch)}">${selects(Object.entries(paths),getPath(s,watch))}</select></span></label>`:'';
  const confirm=tip?`<div class="watchRead">
-  <div class="row"><b>${s.fed?'Priority':'Watching'} · ${nam(watch)}</b>
-   ${button('priority',s.fed?'Stop prioritizing':'Prioritize '+nam(watch),'plain',`aria-pressed="${!!s.fed}"`)}</div>
-  <small>${s.fed?'Their damage counts more in your build.':'Prioritize only if they keep deciding fights. Watching changes tips only.'}</small>
+  <div class="row"><b>Watching · ${nam(watch)}</b>
+   ${button('watch','Close tips','plain',`data-value="${watch}"`)}</div>
   ${path}
   <p><b>${title(focus)}${tip.small?' · Limited value':''}</b> ${tip.text}</p>
- </div>`:'<small>Tap for tips. An early lead alone won’t change your build.</small>';
+ </div>`:'';
  return `<div class="liveShop">
  ${shop}
  <div class="row ownedLine"><div class="owned">${owned||'<small>Already bought items?</small>'}</div>${inventory}</div>
@@ -55,8 +79,12 @@ export function gameView(s,p,focus,{button,chips,portrait,selects,nam},expanded)
  ${groups.map(([label,ids])=>`<small>${label}</small><div class="tags">${ids.map(flag).join('')}</div>`).join('')}
  </details>
  ${selected.length?'<div class="tags activeExtra">'+selected.map(flag).join('')+'</div>':''}</div>
- ${opponents.length?`<div class="field enemyWatch"><div class="row"><span class="label">Enemy to watch</span>
- ${watch?button('watch','Clear','plain','data-value=""'):button('editTeams','Enemy builds','plain')}</div>
- <div class="watchGrid" role="group" aria-label="Watch an enemy without changing priorities">${portraits}</div>${confirm}</div>`:''}
+ ${opponents.length?`<div class="field enemyWatch">
+  <div class="row"><span class="label" id="threatsTitle">Enemy threats</span>
+   <div class="threatTools">${hasRatings?button('clearRatings','Clear<span> ratings</span>','plain','aria-label="Clear ratings"'):''}${button('editTeams','Enemy builds','plain')}</div></div>
+  <div class="threatKey" aria-hidden="true">${legend}</div>
+  <div class="watchGrid" role="group" aria-labelledby="threatsTitle">${portraits}</div>
+  <small id="ratingHint">Tap a portrait for tips. Tap a rating again to clear it.</small>
+  ${confirm}</div>`:''}
  ${button('resetFight',icon('refresh',15)+'Reset fight settings','quiet wipeFight')}`;
 }

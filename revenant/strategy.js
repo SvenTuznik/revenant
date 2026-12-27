@@ -20,14 +20,14 @@ const morde={...C.Mordekaiser,id:'Mordekaiser',i:1,build:'auto',has:k=>C.Mordeka
 function describe(team){
  const trend=x=>specialist(x)?direction(x.id):0;
  const core=x=>!['utility','tank','hp'].includes(x.build);
- const diveRisk=x=>3*Number(!!x.fed)+Number(x.i===1)+Number(x.has('B'));
+ const diveRisk=x=>3*((x.rank??1)-1)+Number(x.i===1)+Number(x.has('B'));
  const front=tag(team,'F'),dive=tag(team,'D').sort((a,b)=>diveRisk(b)-diveRisk(a)),protect=team.filter(save);
  const engage=team.filter(starts),combo=team.filter(burstCombo);
  const poke=team.filter(x=>core(x)&&artillery(x));
  const range=team.filter(x=>x.has('L')&&!x.has('F')&&x.build!=='utility'&&(x.i!==4||artillery(x)));
  const back=team.filter(x=>core(x)&&!x.has('F')&&x.i!==4&&(x.i===3||x.has('A')||late(x)||x.has('L')));
  const carries=team.filter(x=>(core(x)&&late(x)&&(x.i!==4||x.id==='Sona'||x.id==='Senna'))||(scalingTank(x)&&x.build==='auto'));
- const carryRisk=x=>1.5*late(x)+Number(x.i===3)+Number(x.has('L'))+trend(x)*.25;
+ const carryRisk=x=>2*((x.rank??1)-1)+1.5*late(x)+Number(x.i===3)+Number(x.has('L'))+trend(x)*.25;
  const star=[...back].sort((x,y)=>carryRisk(y)-carryRisk(x))[0]||carries[0];
  const long=team.filter(x=>trend(x)>0).sort((x,y)=>trend(y)-trend(x)),short=team.filter(x=>trend(x)<0).sort((x,y)=>trend(x)-trend(y));
  const pressurePicks=team.filter(x=>pressure(x)||x.has('I'));

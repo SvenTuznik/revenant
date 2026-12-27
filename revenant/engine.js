@@ -1,5 +1,6 @@
 import {CHAMPS as C} from './champions.js';
 import {getPath,pathTraits} from './paths.js';
+import {automatic,levels,readRatings,threatProfile} from './threats.js';
 import {strategy} from './strategy.js';
 import {burnRead,gunRead} from './itemFit.js';
 import {draftLoadout} from './loadout.js';
@@ -14,7 +15,7 @@ export const example=[
  ['Gnar','Mordekaiser','Yone','Caitlyn','TahmKench','Aatrox','Nocturne','Azir','Ashe','Velkoz'],
  ['Nasus','Mordekaiser','Zed','AurelionSol','Veigar','Garen','Sion','Chogath','Sivir','Lux']
 ];
-export const fresh=()=>({draft:[...example[0]],phase:'draft',gold:0,watch:'',fed:'',flags:[],owned:[],force:'',rune:'',form:'auto',damage:'auto',builds:{},observed:{}});
+export const fresh=()=>({draft:[...example[0]],phase:'draft',gold:0,watch:'',threats:{},flags:[],owned:[],force:'',rune:'',form:'auto',damage:'auto',builds:{},observed:{}});
 export const blank=()=>['','Mordekaiser','','','','','','','',''];
 export const ITEMS={
  gun:['Hextech Gunblade',3000,'80 AP · 40 AD · 10% omnivamp','Slow one target for 1.5s to line up E, or use the active as allied control ends. Your Q uses the bonus AD. The trade-off is zero health.','Hextech Alternator · 1,100g'],
@@ -67,22 +68,32 @@ const unique=ar=>[...new Set(ar.filter(Boolean))];
 const list=(ar,def='their carries',lim=2)=>{const a=ar.slice(0,lim).map(x=>x.name);return a.length?a.join(' and '):def};
 export function assess(s,live=false){
  const u=live&&s.phase==='live',on=k=>u&&s.flags.includes(k);
+ const ratings=u?readRatings(s):{};
  const make=(id,i,enemy=false)=>{
    if(!id||!C[id])return null;
    let {name,dmg,t}=C[id];
    if(id==='Kayn')t=u&&s.form==='red'?'FDKHVM':u&&s.form==='blue'?'DMQB':'DMQK';
    const build=enemy?getPath(s,id,u):'auto';
    ({dmg,t}=pathTraits(id,build,dmg,t));
-   const fed=enemy&&u&&s.fed===id;
-   const weight=(fed?3.2:1)*(i===4?0.65:1)*(build==='tank'?0.65:build==='utility'?0.5:1);
-   return {id,i,name,dmg,t,fed,weight,build,has:k=>t.includes(k)};
+   const level=enemy?ratings[id]||'':'';
+   const {rank,weight:multiplier}=levels[level]||automatic;
+   const baseWeight=(i===4?0.65:1)*(build==='tank'?0.65:build==='utility'?0.5:1);
+   const weight=baseWeight*multiplier, fed=level==='big'||level==='carry';
+   return {id,i,name,dmg,t,level,rank,fed,weight,baseWeight,build,has:k=>t.includes(k)};
  };
  const allies=s.draft.slice(0,5).map((id,i)=>make(id,i)).filter(a=>a&&a.id!=='Mordekaiser');
- const foes=s.draft.slice(5).map((id,i)=>make(id,i,true)).filter(Boolean).sort((a,b)=>Number(b.fed)-Number(a.fed));
- const fed=foes.find(a=>a.fed),en=k=>foes.filter(a=>a.has(k)),n=k=>en(k).length,al=k=>allies.filter(a=>a.has(k));
- const magic=foes.filter(a=>a.dmg==='m'),physical=foes.filter(a=>a.dmg==='p');
- const total=foes.reduce((p,a)=>p+a.weight,0);
- const estimate=total?foes.reduce((p,a)=>p+(a.dmg==='m'?1:a.dmg==='x' ? 0.5 : 0)*a.weight,0)/total:.5;
+ const foes=s.draft.slice(5).map((id,i)=>make(id,i,true)).filter(Boolean).sort((a,b)=>b.rank-a.rank);
+ const {focus,carry,summary}=threatProfile(foes);
+ const fed=focus.length===1?focus[0]:null;
+ // A green rating removes offensive pressure. Still respect their stuns,
+ // slows and bodies in front of the carry.
+ const offense=foes.filter(x=>x.level!=='none');
+ const en=k=>('ARWB'.includes(k)?offense:foes).filter(a=>a.has(k)),n=k=>en(k).length,al=k=>allies.filter(a=>a.has(k));
+ const magic=offense.filter(a=>a.dmg==='m'),physical=offense.filter(a=>a.dmg==='p');
+ // If everyone is green, keep the draft damage split as a neutral fallback.
+ const getWeight=x=>offense.length?x.weight:x.baseWeight;
+ const total=foes.reduce((p,a)=>p+getWeight(a),0);
+ const estimate=total?foes.reduce((p,a)=>p+(a.dmg==='m'?1:a.dmg==='x' ? 0.5 : 0)*getWeight(a),0)/total:.5;
  const split=u&&s.defense?.split;
  const resistible=split?split[0]+split[1]:0;
  const ratio=resistible>0?split[1]/resistible:.5;
@@ -92,25 +103,25 @@ export function assess(s,live=false){
  const protect=al('P'),mages=allies.filter(a=>a.dmg==='m'&&(a.i!==4?!a.has('F')||a.has('W')||a.has('B'):!a.has('P')&&!a.has('F')&&(a.has('B')||a.has('W')))),tanks=al('F');
  const reliable=engage.find(z=>['Alistar','Annie','Leona','Lissandra','Maokai','Nautilus','Pantheon','Rammus','Rell','TwistedFate','Vi'].includes(z.id));
  const setup=reliable||engage[0]||al('C')[0];
- const back=foes.filter(a=>!a.has('F')&&!a.has('Q')&&!a.has('H')).sort((a,b)=>Number(a.has('M'))-Number(b.has('M'))||Number(b.i===3)-Number(a.i===3));
+ const back=foes.filter(a=>!a.has('F')&&!a.has('Q')&&!a.has('H')).sort((a,b)=>b.rank-a.rank||Number(a.has('M'))-Number(b.has('M'))||Number(b.i===3)-Number(a.i===3));
  const onlyFront=allies.length>=3&&!tanks.length&&!engage.length;
  const peel=on('peel')||(!on('safe')&&onlyFront);
  const invade=foes.find(a=>a.i===1&&a.has('I'));
  const burn=burnRead(foes,on);
  const gold=u?s.gold:0, health=!on('lowhp')&&(burn.rush||n('H')>=2), long=on('brawl')||n('F')>=3;
- const strongCC=on('cc')||n('C')>=3||!!(fed&&fed.has('C')&&fed.has('B')&&fed.dmg==='m');
+ const strongCC=on('cc')||n('C')>=3||focus.some(x=>x.has('C')&&x.has('B')&&x.dmg==='m');
  const aa=en('A').filter(a=>a.dmg!=='m');
  const tooFar=on('gap')||(!on('stick')&&!on('safe')&&!setup&&n('L')>=3);
  const kited=on('kite')||on('slow')||!on('stick')&&n('L')>=3;
  const hpBlock=burn.later||on('mr');
- const safe=!!(back.length&&gold>=0&&!peel&&!on('burst')&&!on('gap')&&!on('kite')&&!on('cc')&&!on('slow')&&!on('brawl')&&!hpBlock&&(on('safe')||((engage.length>0||tanks.length>0&&al('C').length>0)&&back.length>=2&&(n('C')<4||reliable&&!fed&&n('C')===4)&&n('H')<2&&(!fed||!fed.has('D')&&!fed.has('B')))));
+ const safe=!!(back.length&&gold>=0&&!peel&&!on('burst')&&!on('gap')&&!on('kite')&&!on('cc')&&!on('slow')&&!on('brawl')&&!hpBlock&&(on('safe')||((engage.length>0||tanks.length>0&&al('C').length>0)&&back.length>=2&&(n('C')<4||reliable&&!focus.length&&n('C')===4)&&n('H')<2&&!focus.some(x=>x.has('D')||x.has('B')))));
  
- let boot=(on('cc')?'merc':on('slow')?'swift':damage==='physical'?'steel':damage==='magic'?'merc':(on('crit')||on('auto'))?'steel':fed&&fed.has('A')&&fed.dmg==='p'?'steel':strongCC||mag>=.7?'merc':aa.length>=2||mag<=.34?'steel':n('S')>=2||kited?'swift':gold>0&&tanks.length>0&&!n('H')?'sorc':mag>.52||n('C')>=2?'merc':'steel');
+ let boot=(on('cc')?'merc':on('slow')?'swift':damage==='physical'?'steel':damage==='magic'?'merc':(on('crit')||on('auto'))?'steel':focus.some(x=>x.has('A')&&x.dmg==='p')&&(focus.length===1||mag<=.5)?'steel':strongCC||mag>=.7?'merc':aa.length>=2||mag<=.34?'steel':n('S')>=2||kited?'swift':gold>0&&tanks.length>0&&!n('H')?'sorc':mag>.52||n('C')>=2?'merc':'steel');
  const highHeal=en('V').filter(z=>'Aatrox Briar DrMundo Fiora Gwen Illaoi Maokai Olaf Soraka Swain Sylas Taric Trundle Vladimir Volibear Warwick Yuumi Zaahen Zac'.split(' ').includes(z.id)||z.id==='Kayn'&&s.form==='red');
- const heal=!on('anti')&&(on('heal')||highHeal.length>=2||highHeal.length&&n('V')>=2||!!fed?.has('V'));
+ const heal=!on('anti')&&(on('heal')||highHeal.length>=2||highHeal.length&&n('V')>=2||focus.some(x=>x.has('V')));
  const reflect=heal&&!!(on('auto')||en('V').some(z=>z.has('A')&&z.dmg==='p'&&(z.fed||z.has('D'))&&!n('P')&&!on('heal')));
- const priority=on('burst')||gold<0||!!fed||damage==='physical'||damage==='magic';
- return {u,on,burn,allies,foes,mag,damage,physical,magic,hard,engage,protect,mages,tanks,setup,onlyFront,peel,invade,gold,health,long,strongCC,aa,tooFar,kited,safe,boot,heal,reflect,priority,fed,back,en,n,al};
+ const priority=on('burst')||gold<0||!!focus.length||damage==='physical'||damage==='magic';
+ return {u,on,burn,allies,foes,mag,damage,focus,carry,summary,offense,physical,magic,hard,engage,protect,mages,tanks,setup,onlyFront,peel,invade,gold,health,long,strongCC,aa,tooFar,kited,safe,boot,heal,reflect,priority,fed,back,en,n,al};
 }
 function runePlan(s){
  const a=assess(s),{invade,n,peel,health,engage,tanks,foes,strongCC,safe,kited,tooFar}=a;
@@ -140,16 +151,17 @@ export const basePlan=s=>compute(s,false);
 function compute(s,useTeam){
  const take=(...ks)=>ks.find(Boolean);
  const a=assess(s,true);
- const {u,on,foes,n,en,al,fed,mag,physical,magic,gold,peel,back,tooFar,kited,long,burn,aa,strongCC,mages,tanks,priority}=a;
+ const {u,on,foes,n,en,al,fed,focus,mag,physical,magic,gold,peel,back,tooFar,kited,long,burn,aa,strongCC,mages,tanks,priority}=a;
  const health=burn.rush&&!on('short');
  const teams=strategy(a);
  const screen=useTeam&&teams.exposed&&!on('safe')&&!on('gap');
  const seek=useTeam&&teams.outzone&&!on('stick')&&!on('safe')&&!on('peel')&&!on('kite');
  const tempo=useTeam&&teams.keepUp&&!on('safe')&&!on('stick');
  const slugfest=useTeam&&teams.attrition&&!tooFar&&!kited;
- const crossfire=useTeam&&teams.magicZone&&mag>=.31&&!on('burst')&&!on('crit')&&!on('auto')&&!fed&&a.damage==='auto';
+ const crossfire=useTeam&&teams.magicZone&&mag>=.31&&!on('burst')&&!on('crit')&&!on('auto')&&!focus.length&&a.damage==='auto';
  const owned=u?s.owned:[],done=owned.filter(x=>!bootKeys.includes(x)),haveBoot=owned.find(x=>bootKeys.includes(x));
- const isCrit=on('crit')||fed?.has('R')||n('R')>=2||(!fed&&foes.some(x=>x.build==='crit'));
+ const ratedCrit=focus.some(x=>x.has('R'));
+ const isCrit=on('crit')||ratedCrit||n('R')>=2||(!focus.length&&a.offense.some(x=>x.build==='crit'));
  const phys=fed?.dmg==='p'||mag<=.46&&!fed,ccNames=list(a.hard,'their crowd control');
  const hits=list(aa,'physical attacks'),sustain=list(en('V'),'their healing');
  const wantsMR=on('mr')||(mages.length>=2&&burn.later&&n('F')>=2);
@@ -160,12 +172,12 @@ function compute(s,useTeam){
  // Area sustain needs sustained proximity to multiple physical opponents.
  const close=foes.filter(v=>v.dmg!=='m'&&(v.has('F')||v.has('D'))&&!v.has('L'));
  const multi=on('brawl')&&close.length>=2&&!on('gap')&&!on('cc')&&!on('peel')&&!on('heal')&&!on('duel')&&!on('burst')&&!isCrit&&!tooFar&&!kited&&gold>=0&&mag<=.52&&fed?.dmg!=='m';
- const armor=take(...[on('crit')?'rand':null,on('burst')&&!fed?.has('R')?'zhon':null,
-  fed?.dmg==='p'&&fed.has('B')&&!fed.has('R')?'zhon':null,isCrit?'rand':null,on('heal')&&a.reflect?'thorn':null,
-  kited||tooFar?'dead':null,multi?'unend':null,!fed&&n('R')?'rand':null,'zhon','dead','jak','rand'].filter(Boolean));
- const resist=take(...[on('burst')||fed?.has('B')&&fed.dmg==='m'&&!(on('brawl')&&fed.has('W'))?'kaenic':null,crossfire||n('W')>=2||fed?.has('W')?'force':null,al('P').length?'vis':null,
+ const armor=take(...[on('crit')?'rand':null,on('burst')&&!ratedCrit?'zhon':null,
+  focus.some(x=>x.dmg==='p'&&x.has('B'))&&!ratedCrit?'zhon':null,isCrit?'rand':null,on('heal')&&a.reflect?'thorn':null,
+  kited||tooFar?'dead':null,multi?'unend':null,!focus.length&&n('R')?'rand':null,'zhon','dead','jak','rand'].filter(Boolean));
+ const resist=take(...[on('burst')||focus.some(x=>x.has('B')&&x.dmg==='m'&&!(on('brawl')&&x.has('W')))?'kaenic':null,crossfire||n('W')>=2||focus.some(x=>x.has('W'))?'force':null,al('P').length?'vis':null,
   mages.length>=2&&tanks.length?'abyss':null,'vis','kaenic','force','jak','banshee'].filter(Boolean));
- const def=u&&a.damage==='magic'?resist:u&&a.damage==='physical'?armor:fed?.dmg==='m'?resist:on('crit')||on('auto')||phys?armor:mag>=.5?resist:armor;
+ const def=u&&a.damage==='magic'?resist:u&&a.damage==='physical'?armor:focus.length&&focus.every(x=>x.dmg==='m')?resist:focus.length&&focus.every(x=>x.dmg==='p')?armor:on('crit')||on('auto')||phys?armor:mag>=.5?resist:armor;
  const target=back[0]?.name||'a carry';
  const boot=haveBoot||take(a.boot,mag>=.5?'merc':'steel','swift',...bootKeys);
  const healItem=a.reflect?'thorn':'morello';
@@ -203,7 +215,7 @@ function compute(s,useTeam){
   liand:'Burn high-HP targets in extended fights.',
   rift:'Sustain through a longer melee brawl.'
  };
- const who=fed?.name||'their biggest threat';
+ const who=list(focus,'their biggest threat');
  const notes={
  gun:gunWhy,
  ryl:peel?'Keep '+list(en('D'),'their divers')+' off '+(s.draft[3]?C[s.draft[3]].name:'your carries')+'. Your passive refreshes the slow while you hold the front line.':gold<0?'Recover with a cheaper power spike. You can still slow multiple enemies and protect your backline.':on('burst')?'Get 400 health and slow attackers once you hit them. Buy the right resistance next if the burst continues.':(n('L')?'Stay on '+list(en('L'))+' after your first hit. ':'Stay in range after the first hit. ')+'Your passive refreshes the slow, and the 400 HP increases your W shield cap.',
@@ -268,6 +280,10 @@ function compute(s,useTeam){
  if(crossfire)add('force',74);
  if(tempo&&!on('gap'))add('ryl',90);
  if(priority)add(def,96);
+ // When several marked enemies deal different damage types, keep both
+ // defenses in consideration. A manual damage choice still takes precedence.
+ if(focus.some(x=>x.dmg==='p')&&focus.some(x=>x.dmg==='m')&&a.damage==='auto'&&mag>=.28&&mag<=.72)
+  add(def===armor?resist:armor,84);
  if(on('gap')&&!['gun','rocket'].includes(first))add('rocket',98);
  if(on('kite')||on('peel')||on('slow'))add('ryl',99);
  if(on('brawl'))add('rift',98);

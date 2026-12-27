@@ -1,4 +1,5 @@
 import {ITEMS} from './engine.js';
+import {levels} from './threats.js';
 import {paths} from './paths.js';
 import {profileFor} from './opponents.js';
 import {peelTarget} from './fightAdvice.js';
@@ -356,10 +357,11 @@ function pivot(k,p){
 export function matchups(k,s,p,focus=''){
  const foes=p.a.foes.map(x=>{
   const z=profileFor(x,s),raw=importance(k,x,z,p);
-  const score=raw+(x.fed&&raw>=3?5:0)+(x.build!=='auto'&&raw>=3?1:0)+(specifics[x.id]?.[k]&&raw>=3?1:0);
+  const bonus={none:-6,medium:2,big:5,carry:10}[x.level]||0;
+  const score=raw+(raw>=3||bonus<0?bonus:0)+(x.build!=='auto'&&raw>=3?1:0)+(specifics[x.id]?.[k]&&raw>=3?1:0);
   const text=tailored(k,x,z,s,p);
   const small=raw<3;
-  return {id:x.id,name:x.name,build:x.build,fed:x.fed,score,small,text,threat:z.threat};
+  return {id:x.id,name:x.name,build:x.build,level:x.level,fed:x.fed,score,small,text,threat:z.threat};
  }).sort((a,b)=>b.score-a.score);
  const chosen=foes.find(x=>x.id===focus);
  if(chosen&&foes.indexOf(chosen)>1){foes.splice(foes.indexOf(chosen),1);foes.splice(1,0,chosen)}
@@ -377,7 +379,7 @@ function reason(k,p){
  if(k==='merc'&&a.on('cc'))return 'You flagged chain CC. Check which effects tenacity actually shortens.';
  if(k==='rand'&&a.on('crit'))return 'You flagged heavy crit. Check who is landing those attacks before you commit.';
  if(k==='morello'||k==='thorn')return p.warning||'Check who receives healing and whether you can apply the debuff to that champion.';
- if(a.priority&&a.fed&&defenseItems.has(k))return 'You marked '+a.fed.name+' as the biggest threat. Check what this purchase covers before the next fight.';
+ if(a.summary&&defenseItems.has(k))return a.summary+'Check what this purchase covers before the next fight.';
  return '';
 }
 export function explainItem(k,s,p,focus,portrait,opts={}){
@@ -387,7 +389,7 @@ export function explainItem(k,s,p,focus,portrait,opts={}){
  const row=x=>{
   const labels=[x.name];
   if(x.build!=='auto')labels.push(paths[x.build]);
-  if(x.fed)labels.push('Biggest threat');
+  if(x.level)labels.push(levels[x.level].label);
   if(x.small)labels.push('Limited value');
   return `<div class="whyRow${x.small?' limited':''}">${portrait(x.id,32)}<div><div class="whyName"><b>${labels.shift()}</b>${labels.map(l=>'<span>'+l+'</span>').join('')}</div><p>${x.text}</p></div></div>`;
  };
@@ -398,4 +400,3 @@ export function explainItem(k,s,p,focus,portrait,opts={}){
  ${foes.length>limit&&!opts.compact?`<details class="whyMore"${opts.expanded?' open':''}><summary><span class="moreLabel">See all ${foes.length} matchups</span><span class="lessLabel">Show fewer matchups</span></summary>${foes.slice(limit).map(row).join('')}</details>`:''}
  ${change&&opts.showSwap!==false&&!opts.compact?`<div class="whySwap"><b>${change.already?'Keep '+change.label+' earlier':change.earlier?'Move '+change.label+' up':'Consider '+change.label}</b> ${change.why.replace(/^If /,'if ')}</div>`:''}</div>`;
 }
-

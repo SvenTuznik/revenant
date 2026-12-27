@@ -4,14 +4,14 @@ export function enemyPick(s,i,id,name,label,portrait,button,selects){
  const key=getPath(s,id);
  const pick=button('pick','<span class="champText">'+name+'</span>'+portrait(id,44),'pickFoe',`data-index="${i}" aria-label="${label} · ${name}"`);
  const select=`<span class="selectframe enemySelect"><select class="enemyPath" aria-label="${name} build path" title="Set ${name}’s build" data-foe="${id}" id="enemyPath${i}">${selects(Object.entries(paths),key)}</select></span>`;
- return `<div class="slot enemySlot${s.phase==='live'&&s.fed===id?' fed':''}" data-path="${key}">${pick}${select}</div>`;
+ return `<div class="slot enemySlot${s.phase==='live'&&['big','carry'].includes(s.threats?.[id])?' fed':''}" data-path="${key}">${pick}${select}</div>`;
 }
 export function pathHelp(openBox){
  openBox('Enemy builds',`<div class="guide">
  <h3>Set each opponent separately</h3><p>Use the menu under an enemy’s name. Auto uses that champion’s usual traits and treats flexible picks such as Shaco as mixed. Before loading, choose the path you expect. In game, update it from their purchases. Your runes, summoner spells and jungle pet stay as drafted.</p>
  <h3>What did they buy?</h3><p>AD means attack damage. AP means ability power. A Serrated Dirk points to lethality. A Blasting Wand points to AP. Boots alone tell you little. Use Hybrid if their damage is mixed.</p>
  <h3>When to be more specific</h3><p>Crit favors protection against critical strikes. On-hit signals frequent attacks with potentially mixed damage. Lethality favors armor against physical burst. AP burst and AP burn distinguish an opening combo from repeated magic hits. Tank increases frontline pressure and reduces that champion’s weight in your damage estimate. Use HP stacking on a specific enemy when you see heavy health purchases. In game, use Stacking HP if those are the targets you regularly hit. Little bonus HP overrides all health estimates.</p>
- <h3>Check your death recap</h3><p>Item stats alone can’t tell you the damage type. Even AD Shaco deals magic damage with E. Your biggest threat counts more. A manual damage split in Defense check takes priority over the automatic estimate.</p>
+ <h3>Check your death recap</h3><p>Item stats alone can’t tell you the damage type. Even AD Shaco deals magic damage with E. The automatic estimate takes your threat ratings into account. A manual damage split in Defense check takes priority over the automatic estimate.</p>
  <h3>Try the Flex draft</h3><p>Click an enemy portrait in the comparison, then switch paths. Each enemy keeps their own selection. For a different path, use the menu below their name in Team draft. Bruiser means a longer melee fight. Utility puts more emphasis on the carry they protect. These are scenarios you can test. Some are uncommon. Match evidence includes all opposing builds.</p>
  <div class="row modalfoot"><a href="https://www.leagueoflegends.com/en-us/champions/" target="_blank" rel="noopener noreferrer">Champion abilities</a><button class="primaryBtn" data-action="close">Done</button></div></div>`);
 }
@@ -60,4 +60,3 @@ export function pathInsights(s,p,button,itemImg,focus,portrait){
  <p>${build==='auto'?fallback:pathAdvice(foe)}</p>
  ${why?'<small class="pathReason">'+why+'</small>':''}</div>`;
 }
-

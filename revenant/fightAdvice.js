@@ -66,14 +66,14 @@ export function fightAdvice(s,p,k){
   const action=keep?'Keep '+name(base)+(onPath?' before ':' over ')+name(other):name(other)+(onPath?' before ':' over ')+name(base);
   rows.push({base,other,trigger,why,keep,action,show:keep?base:other});
  }
- const byRole=(list,pred)=>list.find(x=>x.fed&&pred(x))||list.find(x=>x.i===3&&pred(x))||list.find(pred);
- const auto=byRole(a.foes,x=>x.has('A')&&x.dmg==='p'&&x.build!=='lethality');
- const crit=a.foes.find(x=>x.build==='crit')||byRole(a.foes,x=>x.has('R')&&x.dmg!=='m'&&!['lethality','onhit'].includes(x.build));
+ const byRole=(list,pred)=>list.find(x=>x.rank>1&&pred(x))||list.find(x=>x.i===3&&pred(x))||list.find(pred);
+ const auto=byRole(a.offense,x=>x.has('A')&&x.dmg==='p'&&x.build!=='lethality');
+ const crit=a.offense.find(x=>x.rank>1&&x.has('R')&&x.dmg!=='m')||a.offense.find(x=>x.build==='crit')||byRole(a.offense,x=>x.has('R')&&x.dmg!=='m'&&!['lethality','onhit'].includes(x.build));
  const cc=a.foes.find(x=>profileFor(x,s).cc);
  const poke=teams.them.poke[0]||teams.them.range[0]||a.en('L')[0];
- const repeat=a.magic.find(x=>x.has('W')&&x.i!==4)||a.magic.find(x=>x.has('W'));
+ const repeat=a.magic.find(x=>x.has('W')&&(x.i!==4||x.rank>1))||a.magic.find(x=>x.has('W'));
  const burst=a.magic.find(x=>x.has('B'))||a.magic[0];
- const phys=a.physical.find(x=>x.build==='lethality')||a.physical.find(x=>x.has('B'));
+ const phys=a.physical.find(x=>x.rank>1&&x.has('B'))||a.physical.find(x=>x.build==='lethality')||a.physical.find(x=>x.has('B'));
  const slow=a.foes.find(x=>profileFor(x,s).slow);
  const front=a.foes.filter(x=>burn.ids.includes(x.id));
  const sponge=front[0]||teams.them.front[0];
@@ -190,7 +190,7 @@ export function alternatives(s,p,k,preferences=[]){
  }
  const healer=a.foes.find(x=>profileFor(x,s).heal||x.has('V'));
  const armor=damage==='physical'||damage==='auto'&&a.mag<.5;
- const threat=a.fed||a.en('L')[0]||a.en('M')[0];
+ const threat=a.fed||a.offense.find(x=>x.has('L'))||a.offense.find(x=>x.has('M'));
  const tanks=a.foes.filter(x=>p.burn.ids.includes(x.id)||x.has('F'));
  const tank=tanks[0]||a.fed;
  const target=tank?.name||'Your target';
@@ -218,6 +218,12 @@ export function alternatives(s,p,k,preferences=[]){
  if(damage==='magic')add(on('brawl')||a.n('W')?'force':'kaenic');
  if(damage==='physical')add(on('crit')?'rand':p.multi?'unend':a.kited?'dead':'zhon');
  if(a.gold<0)add('ryl');
+ // Promote legal responses for rated threats without disturbing explicit signals.
+ if(k!==p.first)for(const enemy of a.focus){
+  if(enemy.dmg==='m')add(enemy.has('W')&&!on('burst')?'force':'kaenic');
+  if(enemy.dmg==='p'&&enemy.has('R'))add('rand');
+  else if(enemy.dmg==='p'&&enemy.has('B'))add('zhon');
+ }
  if(k==='rift'&&k!==p.first){
   mr();
   if(p.burn.later&&!on('lowhp')&&!on('short'))add('liand');

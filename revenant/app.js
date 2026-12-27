@@ -3,10 +3,11 @@ import {CHAMPS as C} from './champions.js';
 import {roles,example,fresh,blank,ITEMS as I,bootKeys,firstKeys,flags,trees,runeLabel,defaults,incompat,plan} from './engine.js';
 import {icon} from './icons.js';
 import {teamView} from './teamView.js';
-import {preview,toggleFlag,watchEnemy,prioritize} from './options.js';
+import {preview,toggleFlag} from './options.js';
+import {levels,watchEnemy,rateThreat,readRatings} from './threats.js';
 import {reviewWindow} from './itemReview.js';
 import {pets} from './loadout.js';
-import {explainItem,matchups} from './matchupCoach.js?v=2';
+import {explainItem,matchups} from './matchupCoach.js';
 import {gameView} from './gameView.js';
 import {fightAdvice,alternatives,signs,name as shortName} from './fightAdvice.js';
 import {paths,getPath,changePath} from './paths.js';
@@ -22,8 +23,9 @@ try{
  const q=JSON.parse(localStorage.getItem(SLOT));
  if(q?.draft?.length===10&&q.draft[1]==='Mordekaiser'&&q.draft.every(i=>!i||Object.hasOwn(C,i))&&q.owned.every(i=>Object.hasOwn(I,i))&&q.flags.every(i=>flags[i]))s={...fresh(),...q,force:''};
 }catch{}
-if(!s.draft.slice(5).includes(s.fed))s.fed='';
-s.watch=s.fed||(s.draft.slice(5).includes(s.watch)?s.watch:'');
+s.threats=readRatings(s);
+s.watch=s.draft.slice(5).includes(s.watch)?s.watch:s.draft.slice(5).includes(s.fed)?s.fed:'';
+delete s.fed;
 let compareFoe=s.phase==='live'?s.watch:'',p,detail='',compare=false,altOpen=false,pickSlot=0,roleFilter='',timer,rapid=s.draft.filter(Boolean).length===1;
 const modal=$('modal'),db=$('dialogBody');
 const line=x=>x.replace(/\s+/g,' ').trim();
@@ -185,7 +187,8 @@ function journalDialog(slot=1){
  $('loggedItem').addEventListener('change',reflect);reflect();
 }
 function gameHelp(){
- openBox('Read the fight',`<div class="guide"><h3>Damage hurting you most</h3><p>Auto estimates the mix from enemy picks and builds with extra weight for the biggest threat. Defense check lets you enter exact death recap percentages. Choosing Auto, Physical or Magic here clears those percentages. Use Physical or Magic if your death recap tells a different story. The planner has no access to your client.</p><h3>What’s happening?</h3><p>Choose the problems that recur. Select an active choice again to clear it. Landing autos means you can repeatedly attack between spells. Getting kited and Can’t get in clear it.</p><h3>Should I build for one enemy?</h3><p>Tap their portrait to see how your selected item works against them. Watching does not change the build. Only choose Prioritize when they repeatedly decide fights. Stop prioritizing keeps the tips and restores the team estimate.</p>
+ openBox('Read the fight',`<div class="guide"><h3>Damage hurting you most</h3><p>Auto estimates the mix from enemy champions, their builds and your threat ratings. Defense check lets you enter exact death recap percentages. Choosing Auto, Physical or Magic here clears those percentages. Use Physical or Magic if your death recap tells a different story. The planner has no access to your client.</p><h3>What’s happening?</h3><p>Choose the problems that recur. Select an active choice again to clear it. Landing autos means you can repeatedly attack between spells. Getting kited and Can’t get in clear it.</p><h3>Who is deciding fights?</h3><p>Tap any portrait for tips without changing the build. Leave ratings blank for Auto. Green removes that enemy’s damage from the estimate while keeping their crowd control in mind. Yellow gives their damage a little more weight. Red prioritizes defense against that enemy. Mark as many red as needed.</p>
+ <p>Use the black crown if one champion is carrying the game alone. Moving the crown makes the previous carry red. Tap a selected rating to return that enemy to Auto. Clear ratings keeps your purchases and fight settings.</p>
  <h3>Can’t get in or getting kited?</h3><p>If you never reach E or R range, try Rocketbelt. If they run after your first hit, Rylai’s helps you stick. Chain CC favors Mercury’s Treads. Repeated slows favor Swifties.</p>
  <h3>Safe flank or need to peel?</h3><p>A safe flank opens up a Gunblade pick. Peel keeps your carries safe when a diver commits. Playing around R favors dueling after you can reliably enter range.</p>
  <h3>Short burst or long fights?</h3><p>Burst favors early defenses. Choose Short fights if the trade ends in one rotation, before Riftmaker reaches full strength. Long fights favor Riftmaker for sustain. If several enemies have large health bars and stay in reach, Liandry’s can come first. Select both Long fights and Hitting multiple targets when your passive keeps hitting at least two enemies. Liandry’s can earn a slot even if they buy little health. Unending Despair needs multiple nearby physical threats and repeated pulses to earn an armor slot here. R limits the targets it can hit.</p>
@@ -206,7 +209,7 @@ function changePick(i,id){
  if(s.draft[i]===id)return;
  if(i>=5){if(compareFoe===s.draft[i])compareFoe='';delete s.builds[s.draft[i]];delete s.observed[s.draft[i]]}
  s.draft[i]=id;
- if(s.fed&&!s.draft.slice(5).includes(s.fed))s.fed='';
+ s.threats=readRatings(s);
  if(s.watch&&!s.draft.slice(5).includes(s.watch))s.watch='';
  if(!s.draft.includes('Kayn'))s.form='auto';
  s.force='';s.rune='';detail='';compare=false;
@@ -217,7 +220,7 @@ function draftSlot(i){
  if(i>=5&&id)return enemyPick(s,i,id,name,heading(i),portrait,button,selects);
  const inside=`${id?portrait(id,44):'<span class="emptyFace">'+icon('plus',21)+'</span>'}<span class="champText">${id?name:'Pick '+role.toLowerCase()}</span>${i===1?icon('lock',15):icon('edit',15)}`;
  if(i===1)return `<div class="slot locked" aria-label="Mordekaiser, jungle, locked">${inside}</div>`;
- return button('pick',inside,'slot'+(!id?' empty':'')+(s.phase==='live'&&s.fed===id&&id?' fed':''),`data-index="${i}" aria-label="${heading(i)} · ${name||'Pick champion'}"`);
+ return button('pick',inside,'slot'+(!id?' empty':''),`data-index="${i}" aria-label="${heading(i)} · ${name||'Pick champion'}"`);
 }
 function draft(){
  const which=s.draft.filter(Boolean).length===1?example.length:example.findIndex(x=>x.every((n,i)=>n===s.draft[i]));
@@ -371,7 +374,7 @@ function setupDialog(){
 }
 function drawAnalysis(){
  const a=p.a;
- const intro=a.foes.length===0?'Pick enemies to see what to watch for.':(a.fed?a.fed.name+' is your priority threat. ':'')+(a.peel?'Stay close to '+(nam(s.draft[3])||'your carry')+' and save R for whichever diver commits.':p.canPick?(a.on('safe')?'Take a side angle. ':'Let '+(a.setup?.name||'an ally')+' create the opening. ')+'Isolate '+(a.back[0]?.name||'a carry')+' only if the rest of your team can hold.':a.n('T')?'Avoid extended duels with '+fmt(a.en('T'))+'. Denying repeat hits matters more than stacking HP against max-health true damage.':a.health?'You will often hit '+fmt(a.en('H').slice(0,2)) + (a.n('H')?' first. ':'the frontline first. ')+'Check their MR before committing to more AP.':'Use a side angle to enter. Wait out key movement spells before you use E.');
+ const intro=a.foes.length===0?'Pick enemies to see what to watch for.':a.summary+(a.peel?'Stay close to '+(nam(s.draft[3])||'your carry')+' and save R for whichever diver commits.':p.canPick?(a.on('safe')?'Take a side angle. ':'Let '+(a.setup?.name||'an ally')+' create the opening. ')+'Isolate '+(a.back[0]?.name||'a carry')+' only if the rest of your team can hold.':a.n('T')?'Avoid extended duels with '+fmt(a.en('T'))+'. Denying repeat hits matters more than stacking HP against max-health true damage.':a.health?'You will often hit '+fmt(a.en('H').slice(0,2)) + (a.n('H')?' first. ':'the frontline first. ')+'Check their MR before committing to more AP.':'Use a side angle to enter. Wait out key movement spells before you use E.');
  const analysis=`<div class="row"><h2>Matchup notes</h2>${button('swaps',(altOpen?'Hide swaps':'Item swaps')+icon('chev',16),'plain'+(altOpen?' expanded':''))}</div>
  <div class="petrow">${itemImg(p.pet,40)}<div><b>${p.petColor} · ${p.petName}</b><small>${p.petWhy}</small></div><div class="recall"><b>${s.phase==='draft'?'First recall':'Build toward'}</b><small>${p.next?I[p.next][4]:'Elixir · 500g'}</small></div></div>
  <p class="explain">${intro}</p>
@@ -461,7 +464,7 @@ function help(){
  <h3>Read your build</h3><p>The portraits beneath each item show the enemies it can help against. Select an item for matchup tips. Compare alternatives shows when to switch, what the item costs relative to this slot and whether you would move a later item up. Select a row for the trade-off and a preview. Champion matchups opens the full breakdown. You can do all of this in Draft. Select an enemy in Compare enemy builds to keep that champion in view as you switch items. Choose a build path to inspect the purchase shown on its card.</p><p>These tips use each champion’s abilities, the paths you chose and your in-game settings. Limited value means that enemy alone gives you a weak reason to buy the item. Check which other opponent it helps against. The tips are coaching rules, separate from match statistics.</p>
  <h3>Compare openings</h3><p>Rylai’s is a common jungle opener on Mobalytics. Lolalytics also shows Dusk and Dawn into Riftmaker. If you can land the first hit but lose contact, start Rylai’s. If you can weave attacks between spells, consider Dusk and Dawn. When multiple allies can chain control and the enemy has limited range, mobility alone carries less weight. Long melee fights can favor Riftmaker. Gunblade can turn a lead and a clean engage into a quick pick. You can also add it after buying health if fights are safe. Select an unbought item to compare alternatives. Preview a new order and return to the recommendation anytime.</p>
  <h3>Review Liandry’s</h3><p>Compare the Sion &amp; Cho’Gath draft with Nocturne &amp; Azir. Look for large health bars within reach of your passive. Select Check damage to estimate one burn or enter the tooltip damage and purchase time from a game. A low total can reflect a late purchase or few fights. A high total can come from a target that healed it all. Review whether it helped you win an important fight.</p>
- <h3>Adapt during play</h3><p>The draft works on its own. For a next purchase, switch to In game and mark what you already own. What’s happening? lets you adjust for fights. Tap a portrait for tips. Choose Prioritize only if that enemy keeps deciding fights. Use the damage type in your death recap to override the draft estimate. “Enemy autos me” refers to the champion you need to debuff. Clear flags or purchases to undo. The build keeps five legendary slots plus boots. If you want to try Gunblade into Hexplate, mark Gunblade as bought and select “Playing around R” when you can reliably force duels.</p>
+ <h3>Adapt during play</h3><p>The draft works on its own. For a next purchase, switch to In game and mark what you already own. What’s happening? lets you adjust for fights. Tap a portrait for tips. Rate threats under each portrait when fights reveal who matters. Save the black crown for a sole hypercarry. Use the damage type in your death recap to override the draft estimate. “Enemy autos me” refers to the champion you need to debuff. Clear flags or purchases to undo. The build keeps five legendary slots plus boots. If you want to try Gunblade into Hexplate, mark Gunblade as bought and select “Playing around R” when you can reliably force duels.</p>
  <h3>Before loading in</h3><p>Check the secondary pair, final shard, summoner spells and pet above the item order. Precision stays fixed. Change lets you try another secondary pair. Open Why these picks? to compare Flash and Ghost and see when a different pet would help.</p><p>Smite stays equipped. Flash favors instant dodges, wall crossings and getting into R range. Ghost favors longer fights and chases. Blue helps you flank, green absorbs the opener and red burns high-health targets. Pet effects come after evolution. These choices use champion abilities and team roles. They are separate from the item win-rate samples.</p>
  <h3>How to judge an item</h3><p>The game log compares items in the same slot when ahead, even or behind before the purchase. Record whether the item solved the problem separately from the match result. This applies xPetu’s lesson about selection bias. Other differences between games remain, so these counts cannot measure the effect of an item on win probability.</p>
  <h3>Data and limits</h3><p>PC Summoner’s Rift, patch 26.24. The roster contains all 173 champions on this patch. Hand-tagged champion traits estimate common builds, roles, crowd control, damage and sustain. Recommendations are coaching rules. They do not read your game client or predict a win rate. Drafts are saved only in this browser.</p>
@@ -496,18 +499,33 @@ function handle(el){
  if(a==='editTeams'||a==='jumpState'){
   $(a==='editTeams'||s.phase==='draft'?'teams':'state').scrollIntoView();return;
  }
- if(a==='watch'||a==='priority'){
-  const before=s.fed;
-  s=a==='watch'?watchEnemy(s,v):prioritize(s);
+ if(a==='watch'){
+  s=watchEnemy(s,v);
   compareFoe=s.watch;
-  if(s.fed!==before){s.force='';detail='';render()}
-  else render(p);
-  const selector=a==='priority'?'[data-action="priority"]':'[data-action="watch"][data-value="'+v+'"]';
-  $('state').querySelector(selector)?.focus({preventScroll:true});
+  render(p);
+  $('state').querySelector('[data-action="watch"][data-value="'+v+'"]')?.focus({preventScroll:true});
+  return;
+ }
+ if(a==='threat'||a==='clearRatings'){
+  const level=el.dataset.level;
+  const before=s.draft.slice(5).find(id=>s.threats[id]==='carry');
+  const slot=p.path.indexOf(detail);
+  s=a==='threat'?rateThreat(s,v,level):{...s,threats:{}};
+  s.force='';
+  detail=slot>=0?plan(s).path[slot]:'';
+  render();
+  const selected=s.threats[v];
+  const moved=selected==='carry'&&before&&before!==v?nam(before)+' is now a big threat. ':'';
+  const status=a==='clearRatings'?'Threat ratings cleared. ':nam(v)+' · '+(levels[selected]?.label||'Auto')+'. '+moved;
+  $('announce').textContent=status+(p.next?'Next purchase · '+title(p.next):'Full build');
+  const selector=a==='clearRatings'?'.watchFoe':'[data-action="threat"][data-value="'+v+'"][data-level="'+level+'"]';
+  const target=$('state').querySelector(selector);
+  if(a==='threat'&&target)ratingTabStop(target);
+  target?.focus({preventScroll:true});
   return;
  }
  if(a==='resetFight'){
-  s={...s,fed:'',watch:'',gold:0,flags:[],damage:'auto',force:''};
+  s={...s,threats:{},watch:'',gold:0,flags:[],damage:'auto',force:''};
   if(s.defense)delete s.defense.split;
   compareFoe='';detail='';render();toast('Fight settings cleared. Items and enemy builds kept.');return;
  }
@@ -610,6 +628,21 @@ function handle(el){
   $('state').querySelector('[data-action="'+a+'"][data-value="'+v+'"]')?.focus({preventScroll:true});
  }
 }
+// One Tab stop per champion. Move focus with arrows, then press Space or Enter to rate.
+function ratingTabStop(target){
+ for(const b of target.closest('.ratings').querySelectorAll('button'))b.tabIndex=b===target?0:-1;
+}
+$('state').addEventListener('keydown',e=>{
+ const group=e.target.closest('.ratings');
+ if(!group||e.altKey||e.ctrlKey||e.metaKey)return;
+ const buttons=[...group.querySelectorAll('button')],i=buttons.indexOf(e.target);
+ const steps={ArrowRight:1,ArrowLeft:-1,ArrowDown:2,ArrowUp:-2,Home:-i,End:buttons.length-1-i};
+ if(i<0||!Object.hasOwn(steps,e.key))return;
+ e.preventDefault();
+ const next=buttons[(i+steps[e.key]+buttons.length)%buttons.length];
+ ratingTabStop(next);
+ next.focus();
+});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b&&!b.disabled)handle(b)});
 document.addEventListener('change',e=>{
  const inp=e.target;if(inp.id==='rapid')rapid=inp.checked;

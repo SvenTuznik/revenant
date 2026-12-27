@@ -28,7 +28,7 @@ function realmView(s,t,portrait){
  const valid=x=>x&&x.id!=='Yuumi';
  const initiators=[...them.dive,...them.engage,...them.front].filter(valid);
  const pressure=initiators[0]||them.protect.find(valid)||them.team.find(x=>x.i===1&&valid(x))||them.team.find(valid);
- const alternate=[them.team.find(x=>x.fed),them.star,...them.back,...them.poke,...them.team].find(x=>valid(x)&&x!==pressure);
+ const alternate=[...them.team.filter(x=>x.fed),them.star,...them.back,...them.poke,...them.team].find(x=>valid(x)&&x!==pressure);
  const more=them.dive.find(x=>x!==pressure&&x!==alternate);
  const ally=lead?.name||'your backline';
  const timing=x=>{
@@ -74,7 +74,7 @@ export function teamView(s,p,button,portrait,itemImg){
  const lead=early===0?'Check who can leave lane first before every river fight.':'Early pressure from '+who((early>0?us:them).pressurePicks,'the stronger lanes')+' matters only if the wave allows a move.';
  const team=mid===0?'Watch key ultimates before committing.':'Watch for combinations from '+who((mid>0?us:them).engage,'the stronger team')+'.';
  const clock='Late threats · '+who(us.carries,'No standout')+' vs '+who(them.carries,'no standout')+'.';
- const mode=s.phase==='live'?'<p class="paceLive">The comparison assumes equal gold. '+(p.a.fed?'You flagged '+p.a.fed.name+' as the biggest threat. ':'')+(p.a.gold<0?'You are behind. Take a smaller fight or trade sides.':p.a.gold>0?'Convert your lead into vision and objectives.':'The item order below also uses your live settings.')+'</p>':'';
+ const mode=s.phase==='live'?'<p class="paceLive">The comparison assumes equal gold. '+p.a.summary+(p.a.gold<0?'You are behind. Take a smaller fight or trade sides.':p.a.gold>0?'Convert your lead into vision and objectives.':'The item order below also uses your live settings.')+'</p>':'';
  return top+'<div class="verdict '+color(edge)+'"><b>'+summary+'</b><p>'+a.urgency+'</p></div>'+mode+faces+
  '<div class="teamKeys"><div><b>Your win condition</b><p>'+a.plan+'</p></div><div><b>What can go wrong</b><p>'+a.danger+'</p></div></div>'+
  '<h3 class="windowTitle">When to fight</h3><div class="stages">'+stage('Early','First clears',early,lead,a.opening)+stage('Mid','Level 6 onward',mid,team,a.middle)+stage('Late','Several items',late,clock,a.finish)+'</div>'+

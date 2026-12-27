@@ -648,7 +648,44 @@ body.inGame .heroContent{padding:15px 0 38px;min-height:0;display:flex;align-ite
 #fightFlags[open] summary svg,.morePanel[open]>summary>svg:last-child,.moreIdeas[open]>summary svg{transform:rotate(180deg)}
 #fightFlags[open]+.activeExtra{display:none}
 #state .enemyWatch{margin-top:10px;padding-top:11px;border-top:1px solid var(--edge)}
-.watchGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 6px}
+.threatTools{display:flex;align-items:center;gap:14px;margin-left:auto}
+.threatKey{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;font-size:.82rem;color:#d2dfde;margin:4px 0 8px}
+.threatKey span{display:inline-flex;align-items:center;gap:4px}
+.enemyWatch [data-level="none"]{--ink:#73e4a2;--tint:#123329;--edgeColor:#33624c}
+.enemyWatch [data-level="medium"]{--ink:#ffdc6d;--tint:#36301b;--edgeColor:#6a5a2e}
+.enemyWatch [data-level="big"]{--ink:#ff867d;--tint:#392023;--edgeColor:#774143}
+.enemyWatch [data-level="carry"]{--ink:#f4f7fa;--tint:#020305;--edgeColor:#717e88}
+.threatKey svg{color:var(--ink);width:15px;height:15px}
+.threatKey [data-level="carry"] svg{width:18px;height:18px;padding:2px;background:#020305;border-radius:4px;box-shadow:inset 0 0 0 1px #66747e}
+.watchGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:9px;row-gap:12px;margin:0 0 6px}
+.threatColumn{display:flex;flex-direction:column;min-width:0;align-items:stretch;gap:4px}
+.ratings{margin-top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.threatBtn{border:1px solid var(--edgeColor);background:var(--tint);color:var(--ink);display:grid;place-items:center;min-height:31px;min-width:0;padding:0;touch-action:manipulation;border-radius:6px}
+.threatBtn:hover,.threatBtn:focus-visible{border-color:var(--ink)}
+.threatBtn[aria-pressed=true]{color:#081416;background:var(--ink);border-color:var(--ink);box-shadow:0 0 0 1px #0a1215,0 0 0 2px #e7faf5}
+.threatBtn[data-level="carry"][aria-pressed=true]{color:#fff;background:#000}
+.threatBtn[data-level="carry"][aria-pressed=true] svg{fill:currentColor}
+.threatBtn:focus-visible{outline:2px dashed #fff;outline-offset:3px;position:relative;z-index:1}
+.threatBtn[aria-pressed=true]:focus-visible{outline-color:#89ffe1;outline-offset:4px}
+.threatColumn:has(.threatBtn[aria-pressed=true]) .watchFoe span{color:#fff}
+.threatTools [data-action="clearRatings"]{display:inline-block}
+@container (max-width:340px){
+ .watchGrid{column-gap:7px}
+ .ratings{gap:3px}
+ .threatKey{font-size:.78rem;column-gap:4px}
+ .threatKey span{gap:2px}
+ .threatTools{gap:10px}
+ .threatTools [data-action="clearRatings"] span{display:none}
+}
+@container (max-width:287px){
+ .threatTools .plain{font-size:.8rem}
+ .watchGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .threatKey{display:grid;grid-template-columns:repeat(2,1fr);row-gap:3px}
+}
+@media(pointer:coarse){.threatBtn{min-height:36px}}
+@media(forced-colors:active){
+ .threatBtn[aria-pressed=true]{border:3px solid Highlight;box-shadow:none}
+}
 .watchFoe{border:1px solid transparent;display:flex;flex-direction:column;align-items:center;padding:5px 0;gap:5px;min-width:0;color:#cbdad9;line-height:1.17;text-align:center;font-size:.78rem}
 .watchFoe span{max-width:100%;overflow-wrap:anywhere}
 .watchFoe:hover{background:#1e3032}
@@ -661,7 +698,7 @@ body.inGame .heroContent{padding:15px 0 38px;min-height:0;display:flex;align-ite
 .watchRead .row,.field .row{flex-wrap:wrap;row-gap:3px}
 .watchRead p{color:#c3d6d2;line-height:1.45}
 .watchRead b{color:#e7f1ee}
-.watchRead [aria-pressed=true]{color:var(--gold)}
+.watchRead{border-top:1px solid var(--edge);margin-top:9px}
 #state .wipeFight{margin:10px auto -6px;font-size:.83rem}
 @container(max-width:335px){
  .quickFlags .tag{font-size:.8rem;min-height:40px}
