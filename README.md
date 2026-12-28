@@ -1,10 +1,10 @@
 # League of Legends planners
 
-[Revenant · Mordekaiser jungle](https://sventuznik.github.io/revenant/revenant/) · [Veil · Akali mid](https://sventuznik.github.io/revenant/veil/)
+[Revenant · Mordekaiser jungle](https://sventuznik.github.io/revenant/) · [Veil · Akali mid](https://sventuznik.github.io/revenant/veil/)
 
-Both planners are static, patch 26.24 tools for Summoner’s Rift on PC. The original root and about links carry their query strings and fragments to Revenant. Existing drafts, profiles and game logs stay on the same origin. The Riot verification file stays at the site root.
+Both planners are static, patch 26.24 tools for Summoner’s Rift on PC. The registered Riot product URL is **https://sventuznik.github.io/revenant**. The root serves the Mordekaiser planner directly. Keep the Riot verification file at the site root. Existing bookmarks under `/revenant/revenant/` load the same planner and share saved drafts, profiles and game logs.
 
-- [Revenant](revenant/) keeps its original matchup logic, evidence files and fonts. [Terms](revenant/about.html#terms) · [Privacy](revenant/about.html#privacy)
+- [Revenant](revenant/) keeps its original matchup logic, evidence files and fonts. [Terms](about.html#terms) · [Privacy](about.html#privacy)
 - [Veil](veil/) uses its own lane guides, planning rules, local storage and item reports. It reads the same champion roster, enemy traits, path adjustments, portraits, fonts and common item icons from Revenant. [Terms](veil/about.html#terms) · [Privacy](veil/about.html#privacy)
 
 ## Veil
@@ -17,7 +17,9 @@ Private study files are optional. The browser only needs a Veil/1 aggregate summ
 
 ## Hosting and checks
 
-GitHub Pages serves the root of main with .nojekyll and no build step. From this directory run **python -m http.server 8000 --bind 127.0.0.1** and open [Veil](http://localhost:8000/veil/) or [Revenant](http://localhost:8000/revenant/). Use **node verify.mjs** to check draft invariants and statistics.
+GitHub Pages serves the root of main with .nojekyll and no build step. From this directory run **python -m http.server 8000 --bind 127.0.0.1** and open [Veil](http://localhost:8000/veil/) or [Revenant](http://localhost:8000/).
+
+Edit the planner HTML in `revenant/index.html` and `revenant/about.html`. Run `node verify.mjs --sync` after HTML changes to refresh the two root pages and include them in the same commit. The pages share the scripts, styles and images in `revenant/`. Run `node verify.mjs` and `node revenant/verify.mjs` to check the product URL and both planners.
 
 ## Credits
 

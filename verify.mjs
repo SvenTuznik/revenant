@@ -1,8 +1,25 @@
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {C,plan,fresh,validDraft,paths,shoes,restore,openers,examples,items,recall} from './veil/planner.js';
 import {lanes} from './veil/lanes.js';
 import {stats} from './veil/results.js';
+// Keep the registered Riot URL usable by both browsers and static readers.
+// Only the HTML shells are mirrored. All planner assets still live in revenant/.
+const file=name=>new URL(name,import.meta.url);
+const product='https://sventuznik.github.io/revenant/';
+for(const page of ['index.html','about.html']){
+ const source=readFileSync(file('revenant/'+page),'utf8');
+ const expected=source.replace('<meta charset="utf-8">','<meta charset="utf-8">\n<base href="./revenant/">');
+ assert(expected.includes('<base href="./revenant/">'));
+ assert(expected.includes('rel="canonical" href="'+product+(page==='index.html'?'':page)+'"'));
+ assert.doesNotMatch(expected,/http-equiv=["']refresh|location\.(?:replace|assign|href)/i);
+ if(process.argv.includes('--sync'))writeFileSync(file(page),expected);
+ assert.equal(readFileSync(file(page),'utf8'),expected,'Update '+page+' with node verify.mjs --sync');
+}
+const homepage=readFileSync(file('index.html'),'utf8');
+assert.match(homepage,/<h1>Mordekaiser<\/h1>/);
+assert.match(homepage,/<script type="module" src="\.\/app\.js[?"]/);
+assert(existsSync(file('riot.txt')));
 const all=Object.keys(C).filter(k=>k!=='Akali');
 let tests=0;
 for(const id of all){
