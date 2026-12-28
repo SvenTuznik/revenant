@@ -1,7 +1,8 @@
+import {normalize,loadout,decide,extraItems,defaults,footwear,outputItems,openerSet,recipes,components} from './decision.js';
 import {CHAMPS as C} from '../revenant/champions.js';
 import {pathTraits,paths} from '../revenant/paths.js';
 import {profileFor} from '../revenant/opponents.js';
-import {lanes} from './lanes.js';
+import {lanes} from './lanes.js?v=2';
 export {C,paths};
 export const roles=['Top','Jungle','Mid','Bottom','Support'];
 export const examples=[
@@ -11,8 +12,9 @@ export const examples=[
  ['Shen','Amumu','Akali','Ashe','Braum','Vladimir','Diana','Yasuo','MissFortune','Rakan'],
  ['','','Akali','','','','','','','']
 ];
-export const fresh=(i=0)=>({draft:[...examples[i]],builds:{},phase:'draft',observed:{},owned:[],priority:'',gap:'even',mr:false,heal:false,focus:'auto',gold:1100,force:'',keystone:'',example:i});
+export const fresh=(i=0)=>({...structuredClone(defaults),draft:[...examples[i]],builds:{},phase:'draft',observed:{},owned:[],priority:'',gap:'even',mr:false,heal:false,focus:'auto',gold:1100,force:'',keystone:'',example:i});
 export const items={
+ ...extraItems,
  gun:['Hextech Gunblade',3000,'Slow a carry before aiming E. The sustain helps repeated trades, but the build offers no health.'],
  storm:['Stormsurge',2800,'A cheaper burst spike if you can quickly take a large chunk of one target’s health. You lose Gunblade’s slow and sustain.'],
  rocket:['Hextech Rocketbelt',2650,'Close a short gap to start your combo or dodge a skill shot. Less single-target damage and sustain than Gunblade.'],
@@ -31,7 +33,7 @@ export const items={
  steel:['Plated Steelcaps',1200,'Armor and protection against repeated attacks. The attack reduction does not cover all physical spells.'],
  ring:['Doran’s Ring',400,'Take two Health Potions. Extra early damage rewards short trades and helps contest the wave.'],
  shield:['Doran’s Shield',450,'Take one Health Potion. The recovery is useful when a ranged opponent can repeatedly chip away at your health.'],
- seal:['Dark Seal',350,'A higher-risk start with Refillable Potion. Takedowns increase its value, and dying costs stacks.'],
+ seal:['Dark Seal',350,'Gain 2 stacks per kill and 1 per assist, up to 10. Each is worth 4 AP. A death costs up to 5 stacks.'],
  tome:['Amplifying Tome',400,'Flexible AP component for either Gunblade or Stormsurge. Buying one does not establish the finished item.'],
  vamp:['Vampiric Scepter',900,'Gunblade component. Attack minions between trades to recover health if you can approach the wave.'],
  alt:['Hextech Alternator',1100,'Burst on a short trade. Builds into Gunblade, Stormsurge, Shadowflame and Rocketbelt.'],
@@ -41,12 +43,10 @@ export const items={
  nullm:['Null-Magic Mantle',400,'Early magic resistance to survive a dangerous spell rotation. Consider the delay to your damage spike.'],
  orb:['Oblivion Orb',800,'Apply Grievous Wounds with magic damage. Check allied coverage before spending a slot.']
 };
-export const openers=['gun','storm','rocket','lich','rift','liand'];
-export const shoes=['sorc','merc','steel'];
-export const finished=Object.keys(items).slice(0,16);
+export const openers=openerSet;
+export const shoes=footwear;
+export const finished=outputItems;
 export const styles={poke:'Ranged pressure',burst:'Burst window',duel:'Melee trades',scale:'Scaling lane',heavy:'Durable lane',unknown:'Open draft'};
-const guards=['Lissandra','Annie','Galio','TwistedFate','Veigar','Vex','Ryze'];
-const physical=['Zed','Talon','Qiyana','Pantheon','Naafiri'];
 export const name=id=>C[id]?.name||'Choose mid';
 export function validDraft(d){return Array.isArray(d)&&d.length===10&&d[2]==='Akali'&&d.every(k=>k===''||Object.hasOwn(C,k))&&new Set(d.filter(Boolean)).size===d.filter(Boolean).length}
 export function restore(s){
@@ -56,9 +56,9 @@ export function restore(s){
  if(s.phase==='live')a.phase='live';
  for(const key of ['priority','gap','focus','force','keystone'])if(({priority:a.draft.slice(5),gap:['ahead','behind','even'],focus:['auto','carry','front'],force:openers,keystone:['electro','Conqueror']})[key].includes(s[key]))a[key]=s[key];
  for(const k of ['mr','heal'])a[k]=s[k]===true;
- if(Array.isArray(s.owned))a.owned=finished.filter(k=>s.owned.includes(k)).filter((k,i,arr)=>!shoes.includes(k)||arr.find(x=>shoes.includes(x))===k).slice(0,6);
+ if(Array.isArray(s.owned))a.owned=[...new Set(s.owned.filter(k=>finished.includes(k)))].filter((k,i,arr)=>!shoes.includes(k)||arr.find(x=>shoes.includes(x))===k).slice(0,6);
  if(Number.isInteger(s.gold)&&s.gold>=0&&s.gold<=10000)a.gold=s.gold;
- a.example=examples.findIndex(d=>String(d)===String(s.draft));return a
+ a.example=examples.findIndex(d=>String(d)===String(s.draft));return normalize(s,a)
 }
 export function plan(s){
  const mid=s.draft[7],live=s.phase==='live';
@@ -67,62 +67,110 @@ export function plan(s){
   const build=(inGame&&s.observed[id])||s.builds[id]||'auto';
   const {dmg,t}=build==='auto'?C[id]:pathTraits(id,build,C[id].dmg,C[id].t);
   const foe={id,name:name(id),slot:i,dmg,t,build};
-  return [{...foe,...profileFor(foe,{phase:inGame?'live':'draft'})}]
+  return [{...foe,...profileFor(foe,{phase:inGame?'live':'draft',form:s.form})}]
  })}
- const draft=group(false),foes=live?group(true):draft,op=foes.find(f=>f.id===mid),allies=s.draft.slice(0,5).filter(k=>k&&k!=='Akali');
+ const draft=group(false),draftMid=draft.find(f=>f.id===mid),foes=live?group(true):draft,op=foes.find(f=>f.id===mid),allies=s.draft.slice(0,5).filter(k=>k&&k!=='Akali');
  const profile=lanes[mid]||(!mid?{kind:'unknown',title:'Choose the enemy mid to tailor your lane plan.',wave:'Last-hit with Q at the edge and leave energy for the next wave.',trade:'Step outside the passive ring and return for one empowered attack. Use W to disengage.',six:'Check the enemy jungler and choose your exit before following E2.'}:
- {kind:op.t.includes('F')?'heavy':op.t.includes('L')?'poke':op.t.includes('B')?'burst':'duel',title:`Respect ${op.threat} before you commit.`,wave:`Hold the wave close to your side. Leave space to dodge ${op.threat}.`,trade:`Look for a short Q and passive trade ${op.when}. Keep shroud for the return hit.`,six:'Choose a side exit before R1. Wait to see where the target retreats before taking E2.'});
- const physicalThreats=foes.filter(x=>x.dmg==='p'),ap=foes.filter(x=>x.dmg==='m'),autos=foes.filter(x=>x.t.includes('A')||x.t.includes('R')),cc=foes.filter(x=>x.cc),divers=foes.filter(x=>x.t.includes('D')||x.t.includes('E'));
- const heavy=x=>x.t.includes('F')||['hp','tank','bruiser'].includes(x.build);
- const front=foes.filter(heavy);
+ {kind:draftMid.t.includes('F')?'heavy':draftMid.t.includes('L')?'poke':draftMid.t.includes('B')?'burst':'duel',title:`Respect ${op.threat} before you commit.`,wave:`Hold the wave close to your side. Leave space to dodge ${op.threat}.`,trade:`Look for a short Q and passive trade ${op.when}. Keep shroud for the return hit.`,six:'Choose a side exit before R1. Wait to see where the target retreats before taking E2.'});
  const setup=allies.filter(k=>/[CE]/.test(C[k].t));
- const tough=draft.filter(heavy).length>=3, poke=profile.kind==='poke',pressure=poke||['Vex','Leblanc','Annie','Aurora','Kennen','Malzahar'].includes(mid);
- const start=pressure?'shield':'ring';
- const key=s.keystone||(tough&&['duel','heavy'].includes(profile.kind)?'Conqueror':'electro');
- const resolve=pressure?'Second Wind':'Bone Plating';
- const spell=(poke&&['Hwei','Xerath','Ziggs','Anivia','Azir','Viktor','Orianna'].includes(mid))||profile.kind==='heavy'?'Teleport':'Ignite';
- const runes=key==='electro'?['Electrocute','Sudden Impact','Grisly Mementos','Ultimate Hunter']:['Conqueror','Triumph','Legend: Haste','Last Stand'];
- const priority=live&&foes.find(f=>f.id===s.priority),behind=live&&s.gap==='behind',ahead=live&&s.gap==='ahead';
- const frontline=(live&&s.focus==='front')||(!(live&&s.focus==='carry')&&front.length>=3&&!setup.length);
- const dive=priority?.dmg==='p'||physical.includes(mid)||divers.length>=3||foes.some(x=>['Vi','Nocturne','JarvanIV'].includes(x.id));
- const magic=(guards.includes(mid)&&op?.dmg!=='p'||ap.length>=3&&cc.length>1||priority?.dmg==='m');
- const hardCC=cc.length>=3&&ap.length>=2||magic&&cc.length>1;
- const boots=hardCC&&!ahead?'merc':(autos.length>=3&&physicalThreats.length>=2||priority?.dmg==='p'&&autos.includes(priority)&&behind)?'steel':'sorc';
- const target=priority||foes.filter(x=>!heavy(x)).sort((a,b)=>[3,2,4,1,0].indexOf(a.slot)-[3,2,4,1,0].indexOf(b.slot))[0]||op;
- const longRange=foes.filter(x=>x.t.includes('L')).length>=3&&setup.length===0;
- const already=live?s.owned.find(k=>openers.includes(k)):null;
- const opener=already||s.force||(longRange&&behind?'rocket':'gun');
- const defense=priority?(priority.dmg==='m'?'banshee':'zhon'):guards.includes(mid)&&magic?'banshee':dive?'zhon':magic?'banshee':'zhon';
- const second=behind||priority||physical.includes(mid)||magic&&guards.includes(mid)?defense:frontline?'rift':'shadow';
- const owned=live?s.owned:[];
- const build=[...owned];
- for(const k of [opener,boots,live&&s.mr?'void':second,second,frontline&&foes.some(x=>x.build==='hp')?'liand':'',ahead?'cap':'',dive||magic?defense:'shadow','shadow','cap','void','zhon','banshee']){
-  if(!k||build.length===6||build.includes(k)||shoes.includes(k)&&build.some(x=>shoes.includes(x))||!shoes.includes(k)&&build.filter(x=>!shoes.includes(x)).length===5&&!build.some(x=>shoes.includes(x)))continue;
-  build.push(k)
- }
- const explain={
- gun:`Its slow helps land E${op?' against '+op.name:''}, while sustain buys time between trades.`,
- rocket:longRange?'Multiple long-range enemies and limited allied setup reward the short dash.':'Consider the dash if you struggle to start a trade.',
- shadow:`Use the finishing damage on ${target?.name||'a vulnerable carry'} before resistance arrives.`,
- zhon:`Hold stasis for ${priority?.threat||foes.find(x=>x.id==='Vi')?.threat||op?.threat||'the second wave of damage'}.`,
- banshee:`Protect the approach against ${cc.find(x=>x.id===mid)?.cc||cc[0]?.cc||'a key spell'}. Avoid stray poke first.`,
- void:live&&s.mr?'You marked enemy magic resistance. Bring percentage penetration forward.':'Move up if your target adds magic resistance. Delay against low resistance.',
- cap:ahead?'A lead makes the large component buys easier.':'Look for a large AP purchase after your first two core items.',
- sorc:'Keep your early damage high if you can dodge the threats below.',
- merc:cc.length?'Shortens '+cc.map(x=>x.name+'’s '+x.cc).slice(0,3).join(', ')+'.':'Consider this pair for magic damage and reducible crowd control.',
- steel:autos.length?'Repeated attacks from '+autos.map(a=>a.name).join(', ')+' make armor useful.':'Consider armor if physical attacks force you out.',
- rift:'Longer fights give you time to build its damage bonus.',
- liand:'A health-stacking front line is blocking your route to the carries.'
- };
- return {mid,op,profile,foes,allies,setup,front,target,cc,autos,physicalThreats,ap,divers,frontline,start,resolve,key,runes,spell,build,owned,explain,opener,defense,hardCC,magic,boots,live,behind,priority,
-   anti:live&&s.heal,heal:foes.filter(x=>x.heal),jg:foes.find(x=>x.slot===1)}
+ const data={mid,live,profile,foes,allies,setup,op};
+ return {...data,...loadout(s,profile,draft),...decide(s,data),parts:live?s.parts:[],seal:live?s.seal:-1};
 }
-export function recall(p,gold){
- const next=p.build.find(x=>!shoes.includes(x)&&!p.owned.includes(x));
- if(!next)return ['','All five item slots are filled. Check boots and consumables.'];
- if(items[next][1]&&gold>=items[next][1])return [next,'Enough for the full item from scratch. Check your existing components before spending.'];
- let branch=({gun:['alt','vamp','tome'],storm:['alt','aether','tome'],rocket:['alt','tome'],lich:['aether','tome'],shadow:['alt','tome'],zhon:['cloth'],banshee:['nullm'],rift:['tome'],liand:['tome'],void:['tome']})[next]||[];
- if(p.behind&&p.op&&next==='gun')branch=[p.op.dmg==='p'?'cloth':'nullm',...branch];
- const key=branch.find(k=>gold>=items[k][1])||(!p.build.some(k=>shoes.includes(k)&&p.owned.includes(k))&&gold>=300?'boot':'');
- return [key,key?items[key][2]:'Save for a component or spend on vision and sustain. This estimate assumes no loose components.']
+
+export function recipe(key,bag=[]){
+ const held=[...bag],used=[];
+ const expand=(id,depth=0)=>{
+  const idx=held.indexOf(id);
+  if(depth&&idx!==-1){held.splice(idx,1);used.push(id);return {id,price:0,held:true,needs:[],consumes:[id]}}
+  const start=used.length,needs=(recipes[id]||[]).map(k=>expand(k,depth+1));
+  const consumes=used.slice(start);
+  return {id,price:items[id][1]-consumes.reduce((n,k)=>n+items[k][1],0),needs,consumes};
+ };
+ return expand(key);
+}
+export function consume(bag,ids){
+ const keep=bag.slice();
+ for(const key of ids){const i=keep.indexOf(key);if(i!==-1)keep.splice(i,1)}
+ return keep
+}
+export function quote(p,gold){
+ const key=p.next;
+ if(!key)return {id:'',price:0,consumes:[],note:'Build complete. Remove an item to reopen a slot.'};
+ const bag=p.seal>=0&&!p.owned.includes('mejais')?[...p.parts,'seal']:p.parts;
+ const tree=recipe(key,bag);
+ const room=6-p.owned.length-bag.length;
+ const legal=x=>!x.held&&x.price>0&&room+x.consumes.length>=1;
+ const available=x=>legal(x)&&x.price<=gold;
+ const choices=[];
+ function collect(node){if(node.held)return;choices.push(node);node.needs.forEach(collect)}
+ collect(tree);
+ // Complete a parent before purchasing a child. Prefer a useful combine over loose stats.
+ const can=choices.filter(available);
+ // A healthy AP lane favors two Tomes over spending the same recall on
+ // sustain alone. If poked down, a Scepter stays available first.
+ const earlyAP=key==='gun'&&!p.behind&&!p.flags.has('poke')&&room>=2&&gold>=800&&!bag.includes('tome')&&!bag.includes('alt')&&!bag.includes('sword')&&!can.some(t=>t.id==='alt');
+ const first=can.find(t=>t===tree) || earlyAP&&can.find(t=>t.id==='tome') || can.filter(t=>t.consumes.length).sort((a,b)=>b.price-a.price)[0] || can.find(t=>tree.needs.includes(t)) || can.sort((a,b)=>b.price-a.price)[0];
+ const side=[];
+ const absent=k=>!bag.includes(k)&&!p.owned.includes(k)&&!p.owned.includes('mejais');
+ if(!available(tree)&&room>0){
+  if(p.anti&&!p.owned.includes('morello')&&!bag.includes('orb')&&gold>=recipe('orb',bag).price)side.push(['orb','Cut healing now if another teammate cannot keep it applied.']);
+  if(p.op&&p.behind&&!p.owned.includes(p.defense)){
+   const guard=p.op.dmg==='p'?'cloth':p.op.dmg==='m'?'nullm':'boot';
+   if(!bag.includes(guard)&&gold>=items[guard][1]&&(guard!=='boot'||!p.owned.some(k=>shoes.includes(k))))side.push([guard,'Survive the next trade against '+p.op.name+'.']);
+  }
+  if(!p.behind&&absent('seal')&&p.owned.filter(k=>!shoes.includes(k)).length<=1&&gold>=350&&!p.flags.has('dive')&&!p.flags.has('burst')){
+   side.push(['seal',first&&gold>=first.price+350&&room+first.consumes.length>=2?'Enough for both purchases. Keep the Seal only if you can protect stacks.':'Optional for a safe lane. Spending 350g here puts your next completion 350g further away.']);
+  }
+  if(!p.owned.some(k=>shoes.includes(k))&&!bag.includes('boot')&&gold>=300){
+   const movement=['boot',p.gates?'Dodge '+(p.op.cc||p.op.slow)+' before trading. This puts 300g toward your boots.':'Take movement first if sidestepping the next spell keeps you in lane.'];
+   if((p.gates&&p.flags.has('poke')||p.flags.has('slow'))&&!p.behind&&!p.anti)side.unshift(movement);
+   else side.push(movement);
+  }
+ }
+ const result=first||{id:'',price:0,consumes:[]};
+ const alt=side.find(([k])=>k!==first?.id);
+ const cheapest=choices.filter(legal).sort((a,b)=>a.price-b.price)[0];
+ const note=first?(first===tree?'Finish '+items[key][0]+' now.':items[first.id][2]):cheapest?'Save '+(cheapest.price-gold).toLocaleString('en-US')+'g for '+items[cheapest.id][0]+'.':'Free a slot or combine a component first.';
+ return {...result,note,tree,alt:alt?{id:alt[0],note:alt[1],...recipe(alt[0],bag)}:null}
+}
+// Requote after every component. This prevents spending a Tome twice
+// and models the slot that opens when owned parts combine.
+export function basket(p,gold){
+ const trail=[],initial=gold;
+ let parts=[...p.parts];
+ for(let i=0;i<6;i++){
+  const q=quote({...p,parts},gold);
+  if(!q.id||q.price<=0||q.price>gold||q.id===p.next)break;
+  trail.push(q.id);gold-=q.price;
+  parts=consume(parts,q.consumes);parts.push(q.id);
+ }
+ return {trail,spent:initial-gold,left:gold};
+}
+export function recall(p,gold){const v=quote(p,gold);return [v.id,v.note]}
+export function buyItem(s,k){
+ if(s.phase!=='live'||!Object.hasOwn(items,k))return false;
+ const final=finished.includes(k),isSeal=k==='seal';
+ if(final&&s.owned.includes(k)||shoes.includes(k)&&s.owned.some(x=>shoes.includes(x))||
+   isSeal&&(s.seal>=0||s.owned.includes('mejais'))||k==='boot'&&(s.parts.includes(k)||s.owned.some(x=>shoes.includes(x)))||
+   !(components.includes(k)||final||isSeal))return false;
+ const have=s.seal>=0&&!s.owned.includes('mejais');
+ const bag=have?[...s.parts,'seal']:s.parts;
+ const cost=recipe(k,bag);
+ if(s.owned.length+bag.length-cost.consumes.length>=6)return false;
+ s.parts=consume(s.parts,cost.consumes);
+ if(k==='mejais'||isSeal)s.seal=Math.max(s.seal,0);
+ if(final){
+  const prior=plan(s),pos=prior.build.indexOf(k);
+  s.owned.push(k);
+  // Keep pending swaps when recording an earlier slot. Rebase if a purchase
+  // was logged out of order, without moving any item already purchased.
+  s.swaps=Object.fromEntries(Object.entries(s.swaps).flatMap(([i,id])=>{
+   if(+i<prior.owned.length||id===k||+i===pos)return [];
+   const dest=+i+(pos<0||+i<pos?1:0);
+   return dest>=s.owned.length&&dest<6?[[dest,id]]:[];
+  }));
+  if(!shoes.includes(k))s.force='';
+ }
+ else if(!isSeal)s.parts.push(k);
+ s.gold=Math.max(0,s.gold-cost.price);return true
 }
