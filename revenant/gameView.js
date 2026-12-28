@@ -1,4 +1,4 @@
-import {ITEMS,flags} from './engine.js';
+import {ITEMS,flags,components,costToFinish,buildToward} from './engine.js';
 import {paths,getPath} from './paths.js';
 import {itemImg} from './itemGuide.js';
 import {icon} from './icons.js';
@@ -45,11 +45,23 @@ export function gameView(s,p,focus,{button,chips,portrait,selects,nam},expanded)
  const owned=s.owned.map(x=>button('remove',itemImg(x,32)+icon('close',12),'bought',`data-value="${x}" aria-label="Remove ${title(x)}"`)).join('');
  const inventory=button('inventory',icon('bag',16)+'Inventory'+(s.owned.length?' · '+s.owned.length+'/6':''),'plain');
  const next=p.next;
+ const part=components[p.component];
+ const choosing=!p.done.length;
+ const track=choosing?`<label class="componentPick">Component
+ <span class="selectframe"><select id="firstComponent" aria-label="First item component already owned">
+ ${selects([['','None / other'],...Object.entries(components).map(([k,c])=>[k,c.label])],p.component)}
+ </select></span></label>`:'';
+ const finish=part&&p.first===p.component;
+ const credit=part?`<p class="partNote">${finish?'Price assumes only '+part.label+' held. '+part.tip:
+   'With '+part.label+', '+title(p.component)+' needs '+costToFinish(p,p.component).toLocaleString('en-US')+'g. '+(p.trial||s.force?'Previewing a different opener.':'Your fight settings take priority.')}</p>`:'';
+ const seal=s.gold>0&&p.done.length<2&&!p.a.priority&&!['burst','peel','cc','gap','kite','slow'].some(p.a.on)?
+  '<details class="buyReason sealHint"><summary>Ahead with 350g spare? Dark Seal</summary><p>Buy only with a free slot and a safe next fight. Skip it if it delays your next core item. Consider Mejai’s at 10 stacks if you can protect them. The upgrade costs 1,150g and gives 10% move speed at 10+ stacks. A death costs 10 stacks. This optional buy is outside the six-item plan.</p></details>':'';
+
  const shop=next?`<div class="row buyNow">
-  <button class="quickinfo" data-action="iteminfo" data-value="${next}">${itemImg(next,44)}<span><small>${p.trial||s.force?'Preview':'Next buy'} · ${price(next)}</small><b>${title(next)}</b></span></button>
+  <button class="quickinfo" data-action="iteminfo" data-value="${next}">${itemImg(next,44)}<span><small>${p.trial||s.force?'Preview':'Next buy'} · ${p.component===next?costToFinish(p,next).toLocaleString('en-US')+'g left':price(next)}</small><b>${title(next)}</b></span></button>
   ${button('add',icon('check',16)+'Bought','primaryBtn buyNowBtn',`data-value="${next}" aria-label="Bought ${title(next)}"`)}
  </div>
- <details class="buyReason"><summary>Build toward · ${ITEMS[next][4]}</summary><p>${p.notes[next]}</p></details>`:'<p class="completeMessage">Build complete. Remove a purchase to reopen a slot.</p>';
+ <details class="buyReason"><summary>Build toward · ${buildToward(p,next)}</summary><p>${p.component===next?part.tip:p.notes[next]}</p></details>`:'<p class="completeMessage">Build complete. Remove a purchase to reopen a slot.</p>';
  const field=(name,action,options,current,extra='')=>`<div class="field"><div class="row"><span class="label">${name}</span>${extra}</div><div class="segment wide" role="group" aria-label="${name}">${chips(action,options,current)}</div></div>`;
  const opponents=s.draft.slice(5).filter(Boolean);
  const watch=opponents.includes(s.watch)?s.watch:'';
@@ -65,7 +77,8 @@ export function gameView(s,p,focus,{button,chips,portrait,selects,nam},expanded)
  </div>`:'';
  return `<div class="liveShop">
  ${shop}
- <div class="row ownedLine"><div class="owned">${owned||'<small>Already bought items?</small>'}</div>${inventory}</div>
+ <div class="row ownedLine"><div class="owned">${owned||track}</div>${inventory}</div>
+ ${owned&&track?track:''}${credit}${seal}
  </div>
  ${field('Your gold and level','gold',[[-1,'Behind'],[0,'Even'],[1,'Ahead']],s.gold)}
  ${field('Incoming damage','damage',[['auto','Auto'],['physical','Physical'],['magic','Magic']],s.defense?.split?'recap':s.damage,

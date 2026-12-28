@@ -842,3 +842,13 @@ body.inGame .heroContent{padding:15px 0 38px;min-height:0;display:flex;align-ite
 @media(max-width:610px){
  #dform .modalfoot button{font-size:.87rem;padding-inline:7px}
 }
+
+.componentPick{display:inline-flex;align-items:center;gap:9px;color:var(--muted);font-size:.86rem;min-height:34px;flex-wrap:wrap}
+.componentPick .selectframe{max-width:100%}
+.componentPick select{color:var(--teal);font-weight:650;padding:6px 25px 6px 10px;font-size:.88rem;min-height:34px}
+.liveShop>.componentPick{margin-top:8px}
+.partNote{color:#cbe1df;font-size:.86rem;line-height:1.48;margin:9px 0 2px}
+.sealHint>summary{color:var(--gold)}
+.studySources{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:12px 0;font-size:.9rem}
+.studySources button{min-height:32px}
+.studySources button[aria-pressed="true"]{color:var(--text,#edf6f5);text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:5px}

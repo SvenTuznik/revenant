@@ -1,4 +1,4 @@
-import {ITEMS,bootKeys} from './engine.js';
+import {components,ITEMS,bootKeys} from './engine.js';
 // These questions are for reflection. They never participate in the build decision.
 export const test={
  gun:'Did the active create a kill you could survive without extra health?',
@@ -29,6 +29,7 @@ export const test={
  sorc:'Did you have enough safety to trade defensive boots for damage?'
 };
 export function lesson(p,k){
+ if(p.component===k&&p.first===k)return components[k].label+' builds into '+ITEMS[k][0]+'. '+components[k].tip;
  const {a}=p;
  if(k==='gun')return p.gunWhy;
  if(k==='unend'){

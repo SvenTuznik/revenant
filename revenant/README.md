@@ -12,6 +12,16 @@ Choose **Sion & Cho’Gath** and inspect Liandry’s Torment. Both champions gai
 
 Standard and Personalized share the same recommendations. Personalized changes the comparisons you see. No personal win rate or item preference feeds the ranking.
 
+## Patch 26.24 study update · 28 December
+
+Open **Match evidence → Before purchase** to compare the position at slots one to three. Revenant uses four regions and the latest frame before item completion. Each player has equal total weight within each row. Groups below 10 players are hidden, and rates require at least 25 players. The checked-in study.js contains aggregates only. OneTricks and local imports stay separate.
+
+In game, choose a component you already own before your first legendary. The three choices each contribute 900 gold toward their own recipe. A shared piece leaves the choice open. The planner follows the selected recipe in an ordinary game, defers to direct fight adjustments and clears the component after a legendary is recorded. The choice never affects the draft or the rune page.
+
+The first qualifying purchase of Giant’s Belt, Sheen or Fated Ashes agreed with the eventual opener in 273 of 273 qualifying games from previously unseen players. The check includes only purchases on a visit earlier than completion, at least 90 seconds after game start with a prior frame at most 65 seconds old and usable shop history. These signals describe build intent. They do not estimate an item’s effect on winning.
+
+Run `node revenant/verify.mjs` and `node verify.mjs` from the repository root. Keep the root product URL and nested entry in sync with `node verify.mjs --sync` after HTML changes.
+
 ## Hosting
 
 GitHub Pages can publish the root of the main branch directly. Keep the empty .nojekyll file alongside index.html. There is no build step. To preview locally, run the following command from the repository root and open http://localhost:8000/ in a browser.

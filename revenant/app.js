@@ -1,6 +1,6 @@
 import {profileKey,journalKey,baseline,parseSample,normalize,importProfile,groupGames} from './profile.js';
 import {CHAMPS as C} from './champions.js';
-import {roles,example,fresh,blank,ITEMS as I,bootKeys,firstKeys,flags,trees,runeLabel,defaults,incompat,plan} from './engine.js';
+import {costToFinish,buildToward,components,roles,example,fresh,blank,ITEMS as I,bootKeys,firstKeys,flags,trees,runeLabel,defaults,incompat,plan} from './engine.js';
 import {icon} from './icons.js';
 import {teamView} from './teamView.js';
 import {preview,toggleFlag} from './options.js';
@@ -12,7 +12,7 @@ import {gameView} from './gameView.js';
 import {fightAdvice,alternatives,signs,name as shortName} from './fightAdvice.js';
 import {paths,getPath,changePath} from './paths.js';
 import {enemyPick,pathHelp,pathInsights} from './pathView.js';
-import {evidenceSummary,explore,sameSlot} from './evidence.js?v=3';
+import {evidenceSummary,explore,sameSlot} from './evidence.js?v=8';
 import {defenseSummary,defenseDialog} from './defenseView.js';
 import {lesson,comparison,test,studyKeys} from './learn.js';
 import {itemImg,itemEffect,itemGuide,installItemTips,focusSelection} from './itemGuide.js';
@@ -78,6 +78,7 @@ function tipOptions(k){
  if(!rows.length)return '';
  return `<div class="hoverOptions"><b>Compare alternatives</b>${rows.map(r=>'<div><strong>'+shortName(r.other)+'</strong> · '+r.trigger+'</div>').join('')}<small>Select this item to compare or preview.</small></div>`;
 }
+const shopPrice=k=>price(costToFinish(p,k))+(p.component===k?' left':'');
 const deltaPrice=n=>n===0?'Same cost':(n>0?'+':'−')+price(Math.abs(n));
 function coachCard(focus){
  if(p.owned.includes(focus))return '';
@@ -105,7 +106,7 @@ function compareDialog(base,other){
  const units=bootKeys.includes(base)?bootKeys:studyKeys;
  if(!units.includes(other)||other===base)other=units.find(x=>x!==base);
  const scenarios=contextOptions(base);
- const card=(k,heading)=>`<div class="studyItem"><small class="label">${heading}</small><div class="statrow">${itemImg(k,36)}<b>${title(k)}</b></div><span class="gold">${price(I[k][1])}</span><small>${I[k][2]}</small><p>${p.a.foes.length&&['liand','gun'].includes(k)?I[k][3]:lesson(p,k)}</p></div>`;
+ const card=(k,heading)=>`<div class="studyItem"><small class="label">${heading}</small><div class="statrow">${itemImg(k,36)}<b>${title(k)}</b></div><span class="gold">${shopPrice(k)}</span><small>${I[k][2]}</small><p>${p.a.foes.length&&['liand','gun'].includes(k)?I[k][3]:lesson(p,k)}</p></div>`;
  const tips=k=>`<div class="compareTips"><b>${title(k)}</b>${p.a.foes.length?explainItem(k,s,p,compareFoe,portrait,{compact:true}):''}<p class="note">${test[k]}</p></div>`;
  const caption=base===p.nominal&&!p.done.length&&!p.trial?'Recommended opener':base===p.next?'Next purchase':'Selected item';
  openBox('Compare items',`<div class="prefs">
@@ -120,7 +121,7 @@ function compareDialog(base,other){
   const present=p.path.indexOf(k),index=p.path.indexOf(base);
   const change=can?(base===p.first?'Replan with '+shortName(k)+' first':present>=0?'Switch slots '+(index+1)+' and '+(present+1):'Replace '+shortName(base)+' in slot '+(index+1)):'Comparison only';
   const control=can?button('trial','Preview '+shortName(k),'primaryBtn','data-base="'+base+'" data-value="'+k+'"'):'<small>'+(p.owned.includes(k)?'You already own this item.':base===p.first&&!firstKeys.includes(k)?'Choose a later slot to preview this item.':'This option conflicts with another purchase.')+'</small>';
-  const decision=`<div class="trade"><b>${r?.trigger||signs[k]}</b><p>${r?.why||I[k][3]}</p><small>${change} · ${comparison(base,k)}</small></div>`;
+  const decision=`<div class="trade"><b>${r?.trigger||signs[k]}</b><p>${r?.why||I[k][3]}</p><small>${change} · ${p.component&&base===p.first?deltaPrice(costToFinish(p,k)-costToFinish(p,base))+' to finish with '+components[p.component].label+' held.':comparison(base,k)}</small></div>`;
   $('vsCopy').innerHTML=decision+'<div class="row compareControls"><div id="trialButton">'+control+'</div>'+button('close','Done','plain')+'</div>'+
    '<div class="comparisonGrid">'+card(base,caption)+card(k,'Alternative')+'</div>'+
    ([k,base].includes('liand')?button('burnReview','Estimate burn damage','plain'):'')+
@@ -244,7 +245,7 @@ function preservePanel(id,title,contents,subtitle='',symbol='book'){
 }
 function pathButton(k,i,focus){
  const targets=matchups(k,s,p).foes.filter(x=>!x.small).slice(0,2);
- const owned=p.owned.includes(k),name=title(k),gold=price(I[k][1]);
+ const owned=p.owned.includes(k),name=title(k),gold=shopPrice(k);
  const vs=targets.length?' · vs '+targets.map(x=>x.name).join(' and '):'';
  const faces=targets.length?'<span class="pathTargets" aria-hidden="true">'+targets.map(x=>portrait(x.id,22)).join('')+'</span>':'';
  const art='<span class="square">'+itemImg(k,62)+(owned?'<b>'+icon('check',14)+'</b>':'')+'</span>';
@@ -286,7 +287,7 @@ function drawBuild(){
  <div class="path">${p.path.map((k,i)=>pathButton(k,i,focus)).join('')}</div>
  ${p.trial||s.force&&!p.done.length?'<div class="trialMessage"><span>Preview · '+title(p.trial?.k||s.force)+' instead of '+title(p.trial?.base||p.nominal)+'</span>'+button('auto','Use recommended build','plain')+'</div>':''}
  <div class="focusitem" id="selectedItem">
- <div class="row"><div class="focusname"><span class="focuslabel">${label}</span><strong data-guide="${focus}">${title(focus)}</strong><span class="gold">${icon('coin',16)}${price(item[1])}</span></div>
+ <div class="row"><div class="focusname"><span class="focuslabel">${label}</span><strong data-guide="${focus}">${title(focus)}</strong><span class="gold">${icon('coin',16)}${shopPrice(focus)}</span></div>
  <div class="itemActions">${buy}${more}</div></div>
  <p class="focusReason">${reason}</p>
  <details class="shopTouch"><summary>Item effect</summary>${itemEffect(focus)}</details>
@@ -296,7 +297,7 @@ function drawBuild(){
  ${!has&&p.a.foes.length?preservePanel('focusMatch','Champion matchups',read,'<span class="faces">'+faces+'</span>','sword'):''}
  </div>`;
  if(p.warning)html+='<div class="heal">'+icon('info',18)+'<span>'+p.warning+'</span></div>';
- if(!switchable&&p.next)html+='<div class="remaining">Remaining purchases · '+price(p.path.filter(k=>!p.owned.includes(k)).reduce((acc,k)=>acc+I[k][1],0))+'</div>';
+ if(!switchable&&p.next)html+='<div class="remaining">Remaining purchases · '+price(p.path.filter(k=>!p.owned.includes(k)).reduce((acc,k)=>acc+costToFinish(p,k),0))+'</div>';
  if(!p.next)html+='<p class="note">Full build. Consider Elixir of Iron for frontline duty or Elixir of Sorcery if you can deal damage safely.</p>';
  const insights=pathInsights(s,p,button,itemImg,compareFoe,portrait);
  if(insights)html+=preservePanel('buildPaths','Compare enemy builds',insights,'Test item paths','adjust');
@@ -376,7 +377,7 @@ function drawAnalysis(){
  const a=p.a;
  const intro=a.foes.length===0?'Pick enemies to see what to watch for.':a.summary+(a.peel?'Stay close to '+(nam(s.draft[3])||'your carry')+' and save R for whichever diver commits.':p.canPick?(a.on('safe')?'Take a side angle. ':'Let '+(a.setup?.name||'an ally')+' create the opening. ')+'Isolate '+(a.back[0]?.name||'a carry')+' only if the rest of your team can hold.':a.n('T')?'Avoid extended duels with '+fmt(a.en('T'))+'. Denying repeat hits matters more than stacking HP against max-health true damage.':a.health?'You will often hit '+fmt(a.en('H').slice(0,2)) + (a.n('H')?' first. ':'the frontline first. ')+'Check their MR before committing to more AP.':'Use a side angle to enter. Wait out key movement spells before you use E.');
  const analysis=`<div class="row"><h2>Matchup notes</h2>${button('swaps',(altOpen?'Hide swaps':'Item swaps')+icon('chev',16),'plain'+(altOpen?' expanded':''))}</div>
- <div class="petrow">${itemImg(p.pet,40)}<div><b>${p.petColor} · ${p.petName}</b><small>${p.petWhy}</small></div><div class="recall"><b>${s.phase==='draft'?'First recall':'Build toward'}</b><small>${p.next?I[p.next][4]:'Elixir · 500g'}</small></div></div>
+ <div class="petrow">${itemImg(p.pet,40)}<div><b>${p.petColor} · ${p.petName}</b><small>${p.petWhy}</small></div><div class="recall"><b>${s.phase==='draft'?'First recall':'Build toward'}</b><small>${p.next?buildToward(p,p.next):'Elixir · 500g'}</small></div></div>
  <p class="explain">${intro}</p>
  ${p.first!=='gun'&&!p.done.length&&!(profile.mode==='personalized'&&profile.opener==='gun')?'<p class="explain"><b>Gunblade check</b> '+p.gunWhy+'</p>':''}
  ${a.en('T').length&&!intro.includes('max-health')?'<p class="explain"><b>'+fmt(a.en('T'))+'</b> Max-health true damage punishes repeated exposure. Time W and shorten trades.</p>':''}
@@ -450,7 +451,7 @@ function info(k){
  const it=I[k];
  openBox('Item details',`<div class="itemview">${itemImg(k,64)}<div><h3>${it[0]}</h3><span class="gold">${price(it[1])}</span></div></div>
  <p class="itemstats">${itemGuide(k).stats}</p>${itemEffect(k)}<p>${it[3]}</p>
- <div class="minihead">Build toward</div><p>${it[4]}</p>
+ <div class="minihead">Build toward</div><p>${buildToward(p,k)}</p>
  ${p.a.foes.length?'<div class="minihead">This matchup</div>'+explainItem(k,s,p,compareFoe,portrait):''}
  <div class="row modalfoot">${button('close','Done','primaryBtn')}</div>`,'smallModal');
 }
@@ -458,13 +459,13 @@ function help(){
  openBox('How it works',`<div class="guide">
  <h3>Draft both teams</h3><p>Select a slot to search by name, or type a common abbreviation such as MF or J4. Press Enter to take the first available match. On an empty draft, keep “Pick next empty slot” checked to fill nine picks in sequence. Escape closes the picker. Role filters are optional.</p>
  <h3>Set enemy builds</h3><p>Select AD, AP or another style under an enemy’s name. Try the Flex draft. Select any enemy portrait in Enemy builds to compare two paths with the rest of the lineup fixed. In-game changes preserve your draft rune choices. Check the HP, armor and MR estimate in Defense check. Enter your actual stats and a recent damage split for a closer comparison.</p>
- <h3>Match evidence</h3><p>Select an item to see how often it won in that purchase slot. First items have separate samples for 72 enemy junglers. Opponents’ item choices are pooled. Before purchase checks the gold lead in a separate sample of specialist games. Neither your history nor a raw win rate changes your ranking.</p>
+ <h3>Match evidence</h3><p>Select an item to see how often it won in that purchase slot. First items have separate samples for 72 enemy junglers. Opponents’ item choices are pooled. Before purchase compares team and jungle gold in 1,039 ranked games from 727 players. Select OneTricks for the separate specialist sample. Neither your history nor a raw win rate changes your ranking.</p>
  <h3>Choose your mode</h3><p>Both modes use the same draft and in-game rules. Personalized adds side-by-side comparisons for the items and runes you select in My profile. History, wins and preferences never increase an item’s priority.</p>
  <h3>Team matchup</h3><p>Finish both drafts, then check which side has an easier fight and whether to press for an early lead. The item comparison shows the first slot changed by the interaction between the two teams. Match data and reasoning explains the timing signals.</p>
  <h3>Read your build</h3><p>The portraits beneath each item show the enemies it can help against. Select an item for matchup tips. Compare alternatives shows when to switch, what the item costs relative to this slot and whether you would move a later item up. Select a row for the trade-off and a preview. Champion matchups opens the full breakdown. You can do all of this in Draft. Select an enemy in Compare enemy builds to keep that champion in view as you switch items. Choose a build path to inspect the purchase shown on its card.</p><p>These tips use each champion’s abilities, the paths you chose and your in-game settings. Limited value means that enemy alone gives you a weak reason to buy the item. Check which other opponent it helps against. The tips are coaching rules, separate from match statistics.</p>
  <h3>Compare openings</h3><p>Rylai’s is a common jungle opener on Mobalytics. Lolalytics also shows Dusk and Dawn into Riftmaker. If you can land the first hit but lose contact, start Rylai’s. If you can weave attacks between spells, consider Dusk and Dawn. When multiple allies can chain control and the enemy has limited range, mobility alone carries less weight. Long melee fights can favor Riftmaker. Gunblade can turn a lead and a clean engage into a quick pick. You can also add it after buying health if fights are safe. Select an unbought item to compare alternatives. Preview a new order and return to the recommendation anytime.</p>
  <h3>Review Liandry’s</h3><p>Compare the Sion &amp; Cho’Gath draft with Nocturne &amp; Azir. Look for large health bars within reach of your passive. Select Check damage to estimate one burn or enter the tooltip damage and purchase time from a game. A low total can reflect a late purchase or few fights. A high total can come from a target that healed it all. Review whether it helped you win an important fight.</p>
- <h3>Adapt during play</h3><p>The draft works on its own. For a next purchase, switch to In game and mark what you already own. What’s happening? lets you adjust for fights. Tap a portrait for tips. Rate threats under each portrait when fights reveal who matters. Save the black crown for a sole hypercarry. Use the damage type in your death recap to override the draft estimate. “Enemy autos me” refers to the champion you need to debuff. Clear flags or purchases to undo. The build keeps five legendary slots plus boots. If you want to try Gunblade into Hexplate, mark Gunblade as bought and select “Playing around R” when you can reliably force duels.</p>
+ <h3>Adapt during play</h3><p>The draft works on its own. For a next purchase, switch to In game and mark what you already own. Before your first legendary, choose Giant’s Belt, Sheen or Fated Ashes to account for 900g already spent. Select None / other for shared pieces or to clear it. The price assumes that single component. A fight override can still change the plan. What’s happening? lets you adjust for fights. Tap a portrait for tips. Rate threats under each portrait when fights reveal who matters. Save the crown for one enemy who repeatedly decides fights. Kills alone can overstate the threat. Use the damage type in your death recap to override the draft estimate. “Enemy autos me” refers to the champion you need to debuff. Clear flags or purchases to undo. The build keeps five legendary slots plus boots. If you want to try Gunblade into Hexplate, mark Gunblade as bought and select “Playing around R” when you can reliably force duels.</p>
  <h3>Before loading in</h3><p>Check the secondary pair, final shard, summoner spells and pet above the item order. Precision stays fixed. Change lets you try another secondary pair. Open Why these picks? to compare Flash and Ghost and see when a different pet would help.</p><p>Smite stays equipped. Flash favors instant dodges, wall crossings and getting into R range. Ghost favors longer fights and chases. Blue helps you flank, green absorbs the opener and red burns high-health targets. Pet effects come after evolution. These choices use champion abilities and team roles. They are separate from the item win-rate samples.</p>
  <h3>How to judge an item</h3><p>The game log compares items in the same slot when ahead, even or behind before the purchase. Record whether the item solved the problem separately from the match result. This applies xPetu’s lesson about selection bias. Other differences between games remain, so these counts cannot measure the effect of an item on win probability.</p>
  <h3>Data and limits</h3><p>PC Summoner’s Rift, patch 26.24. The roster contains all 173 champions on this patch. Hand-tagged champion traits estimate common builds, roles, crowd control, damage and sustain. Recommendations are coaching rules. They do not read your game client or predict a win rate. Drafts are saved only in this browser.</p>
@@ -482,6 +483,7 @@ function copyBuild(){
 const toggle=(arr,v)=>arr.includes(v)?arr.filter(i=>i!==v):[...arr,v];
 function own(k){
  if(!s.owned.includes(k)&&(s.owned.some(i=>incompat(i,k))||(!bootKeys.includes(k)&&p.done.length>=5)))return;
+ if(!bootKeys.includes(k))s.component='';
  s.owned=toggle(s.owned,k);s.force='';detail='';render();
 }
 function applyEnemyPath(id,build,shownItem){
@@ -603,7 +605,7 @@ function handle(el){
  if(a==='inventory')return inventory();
  if(a==='inv'||a==='dropall'){
   const top=modal.scrollTop;
-  if(a==='inv')own(v);else{s.owned=[];render()}
+  if(a==='inv')own(v);else{s.owned=[];s.component='';s.force='';render()}
   inventory();modal.scrollTop=top;return;
  }
  if(a==='add'||a==='remove'){own(v);return}
@@ -645,7 +647,13 @@ $('state').addEventListener('keydown',e=>{
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b&&!b.disabled)handle(b)});
 document.addEventListener('change',e=>{
- const inp=e.target;if(inp.id==='rapid')rapid=inp.checked;
+ const inp=e.target;
+ if(inp.id==='firstComponent'){
+  s.component=Object.hasOwn(components,inp.value)?inp.value:'';
+  s.force='';detail='';render();
+  $('firstComponent')?.focus({preventScroll:true});return;
+ }
+ if(inp.id==='rapid')rapid=inp.checked;
  if(inp.id==='preset'){let i=Number(inp.value);if(i>=0)setDraft(example[i]||blank())}
  if(inp.classList.contains('enemyPath')){applyEnemyPath(inp.dataset.foe,inp.value);$(inp.id)?.focus({preventScroll:true});return}
 });

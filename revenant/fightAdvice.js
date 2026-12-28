@@ -1,4 +1,4 @@
-import {ITEMS,bootKeys,firstKeys} from './engine.js';
+import {costToFinish,ITEMS,bootKeys,firstKeys} from './engine.js';
 import {profileFor} from './opponents.js';
 import {preview} from './options.js';
 
@@ -176,9 +176,13 @@ export function alternatives(s,p,k,preferences=[]){
   if(!preview(s,p,k,other))return;
   const row=specific.find(r=>r.other===other);
   rows.push({base:k,other,trigger:trigger||row?.trigger||signs[other],why:why||row?.why||ITEMS[other][3],
-    earlier:path.includes(other),delta:ITEMS[other][1]-ITEMS[k][1]});
+    earlier:path.includes(other),delta:k===p.first?costToFinish(p,other)-costToFinish(p,k):ITEMS[other][1]-ITEMS[k][1]});
  };
  const {on,damage}=a;
+ if(k===p.first&&p.component){
+  if(p.component!==k)add(p.component,'If the fight changes back','Finish the component you already own if the original problem is under control.');
+  else if(p.baseline!==k)add(p.baseline,'If you need the original matchup plan',p.notes[p.baseline]);
+ }
  if(bootKeys.includes(k)){
   if(on('cc'))add('merc');
   if(on('slow'))add('swift');

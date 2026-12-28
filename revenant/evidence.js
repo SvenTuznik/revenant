@@ -1,3 +1,4 @@
+import {study} from './study.js?v=8';
 import {ITEMS,bootKeys} from './engine.js';
 import {CHAMPS} from './champions.js';
 import {worldwide as world,matchups} from './benchmarks.js';
@@ -68,6 +69,28 @@ export function sameSlot(s,p,k,alt){
  const msg=thin?'Too few comparable purchases or too much dependence on one player.':'These observations lack comparable team states after purchase.';
  return '<div class="sameSlot"><b>'+ordinal[i]+' legendary · '+side+'</b>'+row(k)+row(alt)+'<small>OneTricks sample · Before purchase · '+(live?'Even is within 300 gold of the other jungler. ':'')+msg+' '+hint+'</small><details><summary>Why compare this way?</summary><p>Jalovaara compares estimated win chances before and after an action in similar game states. Our 100-game sample can check gold and purchase order. It cannot establish how much an item changed the outcome. See '+link('https://sal.aalto.fi/publications/pdf-files/theses/mas/tjal24a_public.pdf','the thesis, chapters 4–5')+'.</p></details></div>';
 }
+// Suppress cells with too few people. The public bundle contains no individual rows.
+export function studyPanel(i,k,o,axis='team'){
+ const slot=study[i],team=axis==='team';
+ const labels=['All','Behind','Even','Ahead'];
+ const renderItem=key=>{
+  const rows=slot.items[key]?.[axis];
+  if(!rows)return `<div class="evItem"><b>${name(key)}</b><p class="note">Fewer than 10 players in this slot. Try the specialist sample or a different item.</p></div>`;
+  const line=(r,n)=>r?`<tr><td>${labels[n]}</td><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]===null?'—':pc(r[2])}</td></tr>`:
+    `<tr><td>${labels[n]}</td><td colspan="3">Under 10 players</td></tr>`;
+  return `<div class="evItem"><div class="microScore">${pic(key)}<div><b>${name(key)}</b><small>Median ${team?'team':'jungle'} gap</small></div><strong>${gold(rows[0][3])}</strong></div>
+   <table aria-label="${name(key)} by ${axis} gold"><thead><tr><th>Position</th><th>Games</th><th>Players</th><th>Win rate</th></tr></thead><tbody>${rows.map(line).join('')}</tbody></table></div>`;
+ };
+ return `<div class="row evNav"><span>Revenant · Patch 26.24 · ${fmt(slot.n)} games · ${fmt(slot.players)} players</span></div>
+  <h3>Before the ${ordinal[i].toLowerCase()} legendary</h3>
+  <div class="segment wide" role="group" aria-label="Gold comparison"><button class="chip" id="byTeam" aria-pressed="${team}">Team gold</button><button class="chip" id="byJungle" aria-pressed="${!team}">Jungle gold</button></div>
+  <p class="note">${team?'Even means the two teams were within 1,000g.':'Even means both junglers were within 300g.'} Compare the same row for both items. A lead can explain a higher win rate.</p>
+  ${renderItem(k)}${renderItem(o)}
+  <p class="note">Each player counts once per row. Rates are hidden below 25 players. These records cannot tell you which item caused a win.</p>
+  <details><summary>How the comparison works</summary>
+  <p>Ranked solo/duo on NA, EU West, Korea and Taiwan through Dec 28, 2026. We use the last frame before completion. Boots are separate. Game counts include repeat appearances. Rates and median gold gaps give each player equal total weight in that group. A player can appear in several groups.</p>
+  <p>Team gold was a better guide to the outcome than jungle gold at first completion in 507 games by 367 new players. This describes the position when buying. No win rate feeds the item order. The first-component shortcut follows a purchase you confirm and can be cleared at any time.</p></details>`;
+}
 function stateBlock(k,q,lead){
  if(!q)return '<div class="evItem">'+micro(k,null)+'<small>No eligible purchases here.</small></div>';
  const rows=q.states.map((s,i)=>`<tr class="${lead!==null&&i===lead+1?'yourBand':''}"><td>${['Behind','Even','Ahead'][i]}</td><td>${fmt(s.n)}</td><td>${s.players}</td><td>${s.n?s.w+'W · '+(s.n-s.w)+'L':'—'}</td></tr>`).join('');
@@ -86,7 +109,7 @@ let imported=null;
 export function explore(open,s,p,focus,profile,action){
  const c=context(s,p,focus,profile);
  let {item:k,alt:o,slot:i,local}=c;
- let before=action==='beforeBuy',early=false,custom=false;
+ let before=action==='beforeBuy',early=false,custom=false,primary=true,axis='team';
  if(action==='caseStudy'){k='unend';o='zhon';i=2;local=false}
  function field(){
   const matchup=local&&i===0&&c.match,charts=matchup?c.match.first:general(i);
@@ -100,10 +123,16 @@ export function explore(open,s,p,focus,profile,action){
   ${example?`<div class="takeaway"><b>Check who bought it</b><p>Unending Despair won 120 of 188 third-item games. In a separate OneTricks sample, one player made all three purchases in this slot. That player was ahead by 1,880 and 3,023 gold in the wins and behind by 289 in the loss.</p><small>These three games cannot tell us which item would have won. Review your last fight. Did several enemies stay close long enough for two pulses?</small></div>`:shift}
   <details><summary>Source and uncertainty</summary><p>${link(la(matchup?c.slug:''),'Lolalytics')} · Global, all ranks, Mordekaiser jungle. Snapshot from Dec 24, 2026. Pages refresh independently. Only leading rows are available. Counts reflect games that completed the item in this slot, excluding boots. Times are reported purchase minutes.</p><p>Approximate 95% Wilson intervals on a 0–100% scale reflect sampling noise only. Players may repeat, and games can differ in gold, matchup and team composition.</p></details>`;
  }
+ function timelines(){
+  return `<div class="studySources"><button class="plain" id="useStudy" aria-pressed="${primary}">Revenant study</button>
+   <button class="plain" id="usePro" aria-pressed="${!primary&&!custom}">OneTricks</button>
+   ${imported?`<button class="plain" id="useImport" aria-pressed="${custom}">Local export</button>`:''}</div>`+
+   (primary?studyPanel(i,k,o,axis):timeline());
+ }
  function timeline(){
   const d=custom&&imported?imported:specialists,q=early&&i===0?d.early:d.slots[i];
   const a=q.items[k],b=q.items[o],v=q.validation;
-  return `<div class="row evNav"><span>${custom?'Local export · '+d.patch:'OneTricks · Masters+ · 26.23–26.24'} · ${q.all.n} games</span>${imported?'<button class="plain" id="toggleSource">'+(custom?'Public sample':'Use local export')+'</button>':''}</div>
+  return `<div class="row evNav"><span>${custom?'Local export · '+d.patch:'OneTricks · Masters+ · 26.23–26.24'} · ${q.all.n} games</span></div>
    <h3>${i===0&&early?'Gold at minute 6':'Gold before the '+ordinal[i].toLowerCase()+' legendary'}</h3>
    <p class="note">${i===0&&early?'Both groups are measured at minute six, before either first item.':'Compare gold with the enemy jungler at the last full reading before purchase.'} Even means within 300 gold. All opponents and builds are included.</p>
    ${i===0?'<button class="plain" id="anchor">'+(early?'Check just before buying':'Compare at minute 6')+'</button>':''}
@@ -122,12 +151,16 @@ export function explore(open,s,p,focus,profile,action){
   <div class="evSelect"><label>Item number<span class="selectframe"><select id="evSlot">${ordinal.slice(0,before?3:5).map((t,n)=>opt(n,t,i)).join('')}</select></span></label>
   <label>Item A<span class="selectframe"><select id="evA">${studyKeys.map(x=>opt(x,name(x),k)).join('')}</select></span></label>
   <label>Item B<span class="selectframe"><select id="evB">${studyKeys.filter(x=>x!==k).map(x=>opt(x,name(x),o)).join('')}</select></span></label></div>
-  ${before?timeline():field()}
+  ${before?timelines():field()}
   <div class="takeaway"><b>In this draft · ${name(k)}</b><p>${lesson(p,k)}</p><small>${test[k]}</small><b class="otherItem">${name(o)}</b><p>${lesson(p,o)}</p></div>
   ${readme}<div class="row modalfoot"><small>Comparing leaves the build unchanged.</small><button class="primaryBtn" data-action="close">Done</button></div>`;
   const bind=(id,fn,event='onclick')=>{const b=$(id);if(b)b[event]=()=>{fn(b.value);draw();$(id)?.focus({preventScroll:true})}};
   bind('toggleOpponent',()=>local=!local);
-  bind('toggleSource',()=>custom=!custom);
+  bind('useStudy',()=>{custom=false;primary=true});
+  bind('usePro',()=>{primary=false;custom=false});
+  bind('useImport',()=>{primary=false;custom=true});
+  bind('byTeam',()=>axis='team');
+  bind('byJungle',()=>axis='jungle');
   bind('anchor',()=>early=!early);
   bind('fieldView',()=>before=false);
   bind('preView',()=>{before=true;i=Math.min(2,i)});
@@ -138,7 +171,7 @@ export function explore(open,s,p,focus,profile,action){
    try{
     if(file.size>5000000)throw Error();
     const data=JSON.parse(await file.text());const rows=validate(data);
-    imported={...analyze(rows),patch:data.patch};custom=before=true;early=false;i=Math.min(2,i);draw();$('modal').scrollTop=0;
+    imported={...analyze(rows),patch:data.patch};custom=before=true;primary=false;early=false;i=Math.min(2,i);draw();$('modal').scrollTop=0;
    }catch{$('evStatus').textContent='Use a valid collector export under 5 MB with 1 to 20,000 games.'}
   };
  }

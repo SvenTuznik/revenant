@@ -176,3 +176,43 @@ for(let i=0;i<300;i++){
  check({...s,owned:path.slice(0,i%6)});
 }
 console.log(count,'item slots and',swaps,'scenario previews checked.');
+import {costToFinish,components,buildToward} from './engine.js';
+import {studyPanel} from './evidence.js';
+import {study} from './study.js?v=8';
+assert.deepEqual(study.map(x=>[x.n,x.players]),[[1039,727],[945,673],[718,518]]);
+for(const slot of study)for(const item of Object.values(slot.items))for(const rows of Object.values(item)){
+ assert.equal(rows.length,4);
+ for(const rec of rows)if(rec){
+  const [games,players,wr,gold]=rec;
+  assert(games>=players&&players>=10&&Number.isFinite(gold));
+  assert(players>=25?Number.isFinite(wr)&&wr>=0&&wr<=100:wr===null);
+ }
+}
+assert.match(studyPanel(0,'ryl','dusk'),/1,000g/);
+assert.match(studyPanel(0,'ryl','dusk','jungle'),/300g/);
+assert.match(studyPanel(0,'vis','thorn'),/Fewer than 10/);
+const shopHtml=s=>gameView(s,plan(s),'ryl',{button:()=>'',chips:()=>'',portrait:()=>'',selects:x=>x.map(y=>y[1]).join(),nam:k=>CHAMPS[k].name},false);
+assert.match(shopHtml(sample(0,{gold:1})),/Dark Seal/);
+assert.doesNotMatch(shopHtml(sample(0,{gold:1,flags:['burst']})),/Dark Seal/);
+assert.doesNotMatch(shopHtml(long),/firstComponent/);
+assert.doesNotMatch(shopHtml(sample(0)),/Dark Seal/);
+assert.match(shopHtml(sample(0,{component:'dusk'})),/2,200g left/);
+for(const component in components){
+ const s=sample(0,{component}),q=plan(s);
+ assert.equal(q.first,component);assert.equal(costToFinish(q,component),ITEMS[component][1]-900);
+ assert(!buildToward(q,component).includes(components[component].label));
+ assert.equal(plan({...s,phase:'draft'}).component,'');
+ assert.equal(plan({...s,owned:['merc']}).first,component);
+ assert.equal(plan({...s,owned:['ryl']}).component,'');
+ for(const flags of [['burst'],['kite'],['gap'],['stick'],['brawl'],['hp'],['peel'],['cc'],['slow']]){
+  assert.equal(plan({...s,flags}).first,plan({...s,flags,component:''}).first);
+ }
+ assert.equal(plan({...s,gold:-1}).first,'ryl');
+ assert.equal(plan({...s,force:'rift'}).first,'rift');
+ for(const alt of alternatives(s,q,q.first)){
+  assert.equal(alt.delta,ITEMS[alt.other][1]-costToFinish(q,q.first));
+  assert.equal(preview(s,q,q.first,alt.other).first,alt.other);
+ }
+}
+for(const bad of ['sheen','constructor','__proto__',null,[]])assert.equal(plan(sample(0,{component:bad})).component,'');
+console.log('Component, pricing, evidence, privacy and live override checks passed.');

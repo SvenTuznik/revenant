@@ -15,7 +15,17 @@ export const example=[
  ['Gnar','Mordekaiser','Yone','Caitlyn','TahmKench','Aatrox','Nocturne','Azir','Ashe','Velkoz'],
  ['Nasus','Mordekaiser','Zed','AurelionSol','Veigar','Garen','Sion','Chogath','Sivir','Lux']
 ];
-export const fresh=()=>({draft:[...example[0]],phase:'draft',gold:0,watch:'',threats:{},flags:[],owned:[],force:'',rune:'',form:'auto',damage:'auto',builds:{},observed:{}});
+export const fresh=()=>({draft:[...example[0]],phase:'draft',gold:0,watch:'',threats:{},flags:[],owned:[],component:'',force:'',rune:'',form:'auto',damage:'auto',builds:{},observed:{}});
+// A single confirmed component is an opening commitment, never a sixth legendary.
+// These three recipes had enough independent shop histories to check on fresh players.
+export const components={
+ ryl:{label:'Giant’s Belt',gold:900,next:'Blasting Wand or Amplifying Tome',tip:'Stick to targets after Q and keep divers off your carries.'},
+ dusk:{label:'Sheen',gold:900,next:'Blasting Wand, Kindlegem or Dagger',tip:'Weave attacks between spells. Reassess if you can’t stay in reach.'},
+ liand:{label:'Fated Ashes',gold:900,next:'Haunting Guise',tip:'Keep the burn active. Reassess if fights end in one combo.'}
+};
+export const partFor=s=>s.phase==='live'&&!s.owned.some(k=>!bootKeys.includes(k))&&typeof s.component==='string'&&Object.hasOwn(components,s.component)?s.component:'';
+export const costToFinish=(p,key)=>ITEMS[key][1]-(p.component===key?components[key].gold:0);
+export const buildToward=(p,key)=>p.component===key?components[key].next:ITEMS[key][4];
 export const blank=()=>['','Mordekaiser','','','','','','','',''];
 export const ITEMS={
  gun:['Hextech Gunblade',3000,'80 AP · 40 AD · 10% omnivamp','Slow one target for 1.5s to line up E, or use the active as allied control ends. Your Q uses the bonus AD. The trade-off is zero health.','Hextech Alternator · 1,100g'],
@@ -201,8 +211,12 @@ function compute(s,useTeam){
  // stay in reach. A brawl alone still favors Riftmaker for sustain.
  const sustainedBurn=health&&on('brawl')&&!screen&&!seek&&!tooFar&&!kited;
  const earlyBurn=(burn.confirmed||sustainedBurn)&&!priority&&!on('short')&&!needsControl&&!on('gap');
- const main=needsControl?'ryl':on('gap')?'rocket':earlyBurn?'liand':on('brawl')?'rift':screen?'ryl':seek?'rocket':pickWindow?'gun':tooFar?'rocket':health&&!priority?'liand':chase||tempo?'ryl':fighter?'rift':'dusk';
- const order=unique([main,needsControl||screen?'ryl':null,health?'liand':null,tooFar||seek?'rocket':null,
+ const baseline=needsControl?'ryl':on('gap')?'rocket':earlyBurn?'liand':on('brawl')?'rift':screen?'ryl':seek?'rocket':pickWindow?'gun':tooFar?'rocket':health&&!priority?'liand':chase||tempo?'ryl':fighter?'rift':'dusk';
+ const component=partFor(s);
+ // Explicit fight needs, defense, HP observations and a gold deficit come first.
+ const urgent=priority||['gap','kite','slow','cc','peel','brawl','hp','lowhp','short','stick','safe','mr','crit','auto'].some(on);
+ const main=component&&!urgent?component:baseline;
+ const order=unique([main,component,baseline,needsControl||screen?'ryl':null,health?'liand':null,tooFar||seek?'rocket':null,
    canDuel?'dusk':null,'ryl',fighter?'rift':null,canPick?'gun':null,kited?'rocket':null,'rift','dusk','liand','rocket','gun']);
  const nominal=order[0];
  const first=done[0]||(firstKeys.includes(s.force)?s.force:nominal);
@@ -343,6 +357,6 @@ function compute(s,useTeam){
  swap('rift',flex,'If you survive the opener but lose extended fights.');
  if(!haveBoot)swap(boot==='merc'?'steel':'merc',boot,boot==='merc'?'If enemy basic attacks take over.':'If stuns and roots stop your W.');
  if(tiebreak&&(!path.includes(tiebreak.best)||path.includes(tiebreak.other)&&path.indexOf(tiebreak.best)>path.indexOf(tiebreak.other)))tiebreak=null;
- return {a,teams,burn,contactRead,pen,shortTrade,cleanSetup,gunLater,tiebreak,first,alt,short,nominal,notes,gunWhy,canPick,pickWindow,multi,main,owned,done,boot,next,...loadout,path,warning,runes,swaps:swaps.slice(0,3),
+ return {a,teams,burn,component,baseline,contactRead,pen,shortTrade,cleanSetup,gunLater,tiebreak,first,alt,short,nominal,notes,gunWhy,canPick,pickWindow,multi,main,owned,done,boot,next,...loadout,path,warning,runes,swaps:swaps.slice(0,3),
   bootFirst:path[0]===boot,total:path.reduce((sum,k)=>sum+ITEMS[k][1],0)};
 }
