@@ -852,3 +852,26 @@ body.inGame .heroContent{padding:15px 0 38px;min-height:0;display:flex;align-ite
 .studySources{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:12px 0;font-size:.9rem}
 .studySources button{min-height:32px}
 .studySources button[aria-pressed="true"]{color:var(--text,#edf6f5);text-decoration:underline;text-decoration-color:var(--teal);text-underline-offset:5px}
+
+/* Keep both purchases and the matching gold band in the same row. */
+.studyControls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:12px;align-items:end;margin:14px 0}
+.studyControls label{font-size:.92rem;color:#cdddde;min-width:0}
+.studyControls .selectframe{display:block;margin-top:5px}
+.studyControls select{width:100%;min-height:42px}
+.studyControls .segment{margin:0;min-height:42px}
+.byPosition table{table-layout:fixed}
+.byPosition th:first-child{width:21%;overflow-wrap:anywhere}
+.byPosition thead th{color:#edf6f5;vertical-align:middle;border-top:0}
+.byPosition thead th img{width:26px;height:26px;border-radius:5px;vertical-align:middle;margin-right:6px}
+.byPosition th:not(:first-child),.byPosition td{text-align:center}
+.byPosition td b{display:block;font-size:1.02rem;color:var(--teal)}
+.byPosition tbody tr:first-child{background:#172b2b}
+.byPosition small{display:block;font-size:.79rem;line-height:1.35}
+@media(max-width:560px){
+ .studyControls{grid-template-columns:1fr;gap:8px}
+ .byPosition{padding:6px}
+ .byPosition thead th img{display:block;margin:0 auto 5px}
+ .byPosition th,.byPosition td{overflow-wrap:anywhere;font-size:.83rem}
+ .byPosition th:first-child{width:23%}
+ .byPosition small{font-size:.75rem}
+}

@@ -1,4 +1,4 @@
-import {study} from './study.js?v=8';
+import {study} from './study.js?v=9';
 import {ITEMS,bootKeys} from './engine.js';
 import {CHAMPS} from './champions.js';
 import {worldwide as world,matchups} from './benchmarks.js';
@@ -69,28 +69,49 @@ export function sameSlot(s,p,k,alt){
  const msg=thin?'Too few comparable purchases or too much dependence on one player.':'These observations lack comparable team states after purchase.';
  return '<div class="sameSlot"><b>'+ordinal[i]+' legendary · '+side+'</b>'+row(k)+row(alt)+'<small>OneTricks sample · Before purchase · '+(live?'Even is within 300 gold of the other jungler. ':'')+msg+' '+hint+'</small><details><summary>Why compare this way?</summary><p>Jalovaara compares estimated win chances before and after an action in similar game states. Our 100-game sample can check gold and purchase order. It cannot establish how much an item changed the outcome. See '+link('https://sal.aalto.fi/publications/pdf-files/theses/mas/tjal24a_public.pdf','the thesis, chapters 4–5')+'.</p></details></div>';
 }
-// Suppress cells with too few people. The public bundle contains no individual rows.
-export function studyPanel(i,k,o,axis='team'){
- const slot=study[i],team=axis==='team';
- const labels=['All','Behind','Even','Ahead'];
- const renderItem=key=>{
-  const rows=slot.items[key]?.[axis];
-  if(!rows)return `<div class="evItem"><b>${name(key)}</b><p class="note">Fewer than 10 players in this slot. Try the specialist sample or a different item.</p></div>`;
-  const line=(r,n)=>r?`<tr><td>${labels[n]}</td><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]===null?'—':pc(r[2])}</td></tr>`:
-    `<tr><td>${labels[n]}</td><td colspan="3">Under 10 players</td></tr>`;
-  return `<div class="evItem"><div class="microScore">${pic(key)}<div><b>${name(key)}</b><small>Median ${team?'team':'jungle'} gap</small></div><strong>${gold(rows[0][3])}</strong></div>
-   <table aria-label="${name(key)} by ${axis} gold"><thead><tr><th>Position</th><th>Games</th><th>Players</th><th>Win rate</th></tr></thead><tbody>${rows.map(line).join('')}</tbody></table></div>`;
+// A group represents either a rank band or an opener. Never pool the two.
+const scopeLabel=(key)=>({
+ all:'All ranks',emerald:'Emerald+',lower:'Iron to Platinum',
+ ryl:'After Rylai’s',dusk:'After Dusk and Dawn',liand:'After Liandry’s',rift:'After Riftmaker'
+})[key];
+const openers=['ryl','dusk','liand','rift'];
+export function studyPanel(i,k,o,axis='team',scope='all'){
+ const base=study[i],groups=base.groups;
+ if(!Object.hasOwn(groups,scope))scope='all';
+ const slot=groups[scope]||base,team=axis==='team';
+ const names=['All','Behind','Even','Ahead'];
+ const row=(key,n)=>slot.items[key]?.[axis]?.[n];
+ const heading=key=>`<th scope="col">${pic(key)}<span>${name(key)}</span></th>`;
+ const cell=(key,n)=>{
+  const v=row(key,n);
+  if(!v)return '<td><small>Fewer than 10 players</small></td>';
+  const [games,players,rate]=v;
+  return `<td><b>${rate===null?'—':pc(rate)}</b><small>${fmt(games)} games · ${fmt(players)} players</small></td>`;
  };
+ const med=key=>row(key,0)?gold(row(key,0)[3]):'—';
+ const pair=[k,o].sort().join('/');
+ const tip=scope==='ryl'&&i===1&&pair==='dusk/rift'
+  ?'If the slow buys you repeated attacks, compare Dusk and Dawn. Keep Riftmaker for fights where you need the healing. Few players tried both paths.'
+  :scope==='dusk'&&i===1&&pair==='rift/ryl'
+  ?'Keep Riftmaker when you can stay in reach. Move Rylai’s up if the target escapes after your first hit.'
+  :'Compare the same row. A lead before shopping can explain a higher win rate.';
  return `<div class="row evNav"><span>Revenant · Patch 26.24 · ${fmt(slot.n)} games · ${fmt(slot.players)} players</span></div>
+  <div class="studyControls"><label>Compare games<span class="selectframe"><select id="evScope">
+  ${['all',...Object.keys(groups)].map(x=>opt(x,scopeLabel(x),scope)).join('')}
+  </select></span></label>
+  <div class="segment wide" role="group" aria-label="Gold comparison"><button class="chip" id="byTeam" aria-pressed="${team}">Team gold</button><button class="chip" id="byJungle" aria-pressed="${!team}">Jungle gold</button></div></div>
   <h3>Before the ${ordinal[i].toLowerCase()} legendary</h3>
-  <div class="segment wide" role="group" aria-label="Gold comparison"><button class="chip" id="byTeam" aria-pressed="${team}">Team gold</button><button class="chip" id="byJungle" aria-pressed="${!team}">Jungle gold</button></div>
-  <p class="note">${team?'Even means the two teams were within 1,000g.':'Even means both junglers were within 300g.'} Compare the same row for both items. A lead can explain a higher win rate.</p>
-  ${renderItem(k)}${renderItem(o)}
-  <p class="note">Each player counts once per row. Rates are hidden below 25 players. These records cannot tell you which item caused a win.</p>
+  <div class="evItem byPosition"><table aria-label="Win rates by ${axis} gold, ${scopeLabel(scope)}"><thead><tr><th scope="col">Position</th>${heading(k)}${heading(o)}</tr></thead>
+  <tbody>${names.map((label,n)=>`<tr><th scope="row">${label}</th>${cell(k,n)}${cell(o,n)}</tr>`).join('')}
+  <tr><th scope="row">Median gap</th><td>${med(k)}</td><td>${med(o)}</td></tr></tbody></table></div>
+  <p class="note">${team?'Even means the two teams were within 1,000g.':'Even means both junglers were within 300g.'} Each player counts once per row. A dash hides rates below 25 players.</p>
+  <p class="note">${tip}</p>
   <details><summary>How the comparison works</summary>
-  <p>Ranked solo/duo on NA, EU West, Korea and Taiwan through Dec 28, 2026. We use the last frame before completion. Boots are separate. Game counts include repeat appearances. Rates and median gold gaps give each player equal total weight in that group. A player can appear in several groups.</p>
-  <p>Team gold was a better guide to the outcome than jungle gold at first completion in 507 games by 367 new players. This describes the position when buying. No win rate feeds the item order. The first-component shortcut follows a purchase you confirm and can be cleared at any time.</p></details>`;
+  <p>Ranked solo/duo in NA, EU West, Korea and Taiwan through Dec 29, 2026. We use the last reading before the item. Boots are separate. Sample totals include every item in this slot. Each rate and median gap gives every player equal weight within the group.</p>
+  <p>Ranks are recorded at collection. All ranks includes unranked or unknown records. An “After” group covers all ranks with the same first legendary. The third slot can include different second items. Changing the group only affects this view.</p>
+  <p>Team gold predicted results more accurately than jungle gold at first completion in a separate test of 609 games from 432 new players. These results cannot establish an item’s effect on wins. Rates never set build priority.</p></details>`;
 }
+
 function stateBlock(k,q,lead){
  if(!q)return '<div class="evItem">'+micro(k,null)+'<small>No eligible purchases here.</small></div>';
  const rows=q.states.map((s,i)=>`<tr class="${lead!==null&&i===lead+1?'yourBand':''}"><td>${['Behind','Even','Ahead'][i]}</td><td>${fmt(s.n)}</td><td>${s.players}</td><td>${s.n?s.w+'W · '+(s.n-s.w)+'L':'—'}</td></tr>`).join('');
@@ -109,7 +130,23 @@ let imported=null;
 export function explore(open,s,p,focus,profile,action){
  const c=context(s,p,focus,profile);
  let {item:k,alt:o,slot:i,local}=c;
- let before=action==='beforeBuy',early=false,custom=false,primary=true,axis='team';
+ let before=action==='beforeBuy',early=false,custom=false,primary=true,axis='team',scope='all';
+ // Keep the comparison separate from the recommended and owned items.
+ function filterBy(value){
+  scope=Object.hasOwn(study[i]?.groups||{},value)?value:'all';
+  if(!openers.includes(scope)||scope!==k&&scope!==o)return;
+  const choices=['rift','ryl','dusk','liand','vis'].filter(key=>key!==scope&&key!==k&&key!==o);
+  if(scope===k)k=choices[0];
+  else o=choices[0];
+ }
+ function fromBuild(){
+  if(i!==1||!openers.includes(p.done[0]))return;
+  const first=p.done[0];
+  if(profile.mode==='standard'&&first==='ryl'&&(k==='rift'||k==='dusk'))o=k==='rift'?'dusk':'rift';
+  if(profile.mode==='standard'&&first==='dusk'&&(k==='rift'||k==='ryl'))o=k==='rift'?'ryl':'rift';
+  filterBy(first);
+ }
+ if(before)fromBuild();
  if(action==='caseStudy'){k='unend';o='zhon';i=2;local=false}
  function field(){
   const matchup=local&&i===0&&c.match,charts=matchup?c.match.first:general(i);
@@ -127,7 +164,7 @@ export function explore(open,s,p,focus,profile,action){
   return `<div class="studySources"><button class="plain" id="useStudy" aria-pressed="${primary}">Revenant study</button>
    <button class="plain" id="usePro" aria-pressed="${!primary&&!custom}">OneTricks</button>
    ${imported?`<button class="plain" id="useImport" aria-pressed="${custom}">Local export</button>`:''}</div>`+
-   (primary?studyPanel(i,k,o,axis):timeline());
+   (primary?studyPanel(i,k,o,axis,scope):timeline());
  }
  function timeline(){
   const d=custom&&imported?imported:specialists,q=early&&i===0?d.early:d.slots[i];
@@ -146,25 +183,27 @@ export function explore(open,s,p,focus,profile,action){
  }
  const $=id=>document.getElementById(id);
  function draw(){
+  const allowed=studyKeys.filter(key=>!before||!primary||key!==scope);
   $('studyBody').innerHTML=`<div class="segment viewOptions"><button class="chip" id="fieldView" aria-pressed="${!before}">Item results</button><button class="chip" id="preView" aria-pressed="${before}">Before purchase</button></div>
   ${i>2?'<small>Before purchase covers slots 1–3. Opening it will show slot 3.</small>':''}
   <div class="evSelect"><label>Item number<span class="selectframe"><select id="evSlot">${ordinal.slice(0,before?3:5).map((t,n)=>opt(n,t,i)).join('')}</select></span></label>
-  <label>Item A<span class="selectframe"><select id="evA">${studyKeys.map(x=>opt(x,name(x),k)).join('')}</select></span></label>
-  <label>Item B<span class="selectframe"><select id="evB">${studyKeys.filter(x=>x!==k).map(x=>opt(x,name(x),o)).join('')}</select></span></label></div>
+  <label>Item A<span class="selectframe"><select id="evA">${allowed.map(x=>opt(x,name(x),k)).join('')}</select></span></label>
+  <label>Item B<span class="selectframe"><select id="evB">${allowed.filter(x=>x!==k).map(x=>opt(x,name(x),o)).join('')}</select></span></label></div>
   ${before?timelines():field()}
   <div class="takeaway"><b>In this draft · ${name(k)}</b><p>${lesson(p,k)}</p><small>${test[k]}</small><b class="otherItem">${name(o)}</b><p>${lesson(p,o)}</p></div>
   ${readme}<div class="row modalfoot"><small>Comparing leaves the build unchanged.</small><button class="primaryBtn" data-action="close">Done</button></div>`;
   const bind=(id,fn,event='onclick')=>{const b=$(id);if(b)b[event]=()=>{fn(b.value);draw();$(id)?.focus({preventScroll:true})}};
   bind('toggleOpponent',()=>local=!local);
-  bind('useStudy',()=>{custom=false;primary=true});
+  bind('useStudy',()=>{custom=false;primary=true;filterBy(scope)});
   bind('usePro',()=>{primary=false;custom=false});
   bind('useImport',()=>{primary=false;custom=true});
+  bind('evScope',filterBy,'onchange');
   bind('byTeam',()=>axis='team');
   bind('byJungle',()=>axis='jungle');
   bind('anchor',()=>early=!early);
   bind('fieldView',()=>before=false);
-  bind('preView',()=>{before=true;i=Math.min(2,i)});
-  bind('evSlot',v=>{i=+v;early=false},'onchange');
+  bind('preView',()=>{before=true;i=Math.min(2,i);if(primary)filterBy(scope)});
+  bind('evSlot',v=>{i=+v;early=false;if(i===0&&openers.includes(scope))scope='all';if(before&&primary)filterBy(scope)},'onchange');
   bind('evA',v=>{if(v===o)o=k;k=v},'onchange');bind('evB',v=>o=v,'onchange');
   $('loadEvidence').onchange=async e=>{
    const file=e.target.files[0];if(!file)return;

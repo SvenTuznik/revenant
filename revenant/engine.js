@@ -301,7 +301,15 @@ function compute(s,useTeam){
  if(on('gap')&&!['gun','rocket'].includes(first))add('rocket',98);
  if(on('kite')||on('peel')||on('slow'))add('ryl',99);
  if(on('brawl'))add('rift',98);
- if(on('stick')&&contactRead&&!fighter&&!priority&&!health)add('dusk',88);
+ // Only the live player can confirm repeated attacks after the slow.
+ // Protect defensive choices and keep sustain when long trades matter.
+ const followRylai=u&&done.length===1&&first==='ryl'&&on('stick')&&!priority&&!screen&&!peel&&
+   !crossfire&&!kited&&!tooFar&&!shortTrade&&!long&&!health&&!wantsMR&&!strongCC&&!a.heal&&
+   !['hp','cc','heal','mr','auto','crit','duel','burst','brawl','short','gap','slow','kite'].some(on);
+ if(followRylai){
+  add('dusk',91);
+  notes.dusk='Rylai’s keeps them in reach. Weave attacks between spells for Spellblade. Switch to Riftmaker if you need sustain to finish the fight.';
+ }else if(on('stick')&&contactRead&&!fighter&&!priority&&!health)add('dusk',88);
  if(earlyBurn)add('liand',99);
  if(on('crit')||on('auto'))add(armor,99);
  if(on('mr')||wantsMR)add(pen,on('mr')?102:61);

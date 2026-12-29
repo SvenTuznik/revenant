@@ -217,6 +217,10 @@ export function alternatives(s,p,k,preferences=[]){
  if(on('kite')||on('peel')||on('slow'))add('ryl');
  if(on('hp')&&!on('short'))add('liand');
  if(on('brawl')&&!on('short'))add('rift');
+ const afterRylai=p.done.length===1&&p.done[0]==='ryl'&&path.filter(x=>!bootKeys.includes(x))[1]===k;
+ if(afterRylai&&k==='rift'&&!a.priority&&!a.peel&&!a.kited&&!a.tooFar&&!a.health&&!on('brawl')&&!on('short')&&!on('cc')&&!on('hp'))
+  add('dusk','Rylai’s lets you land repeated attacks','Weave attacks after spells for damage. Keep Riftmaker if you need the healing to survive the trade.');
+ if(afterRylai&&k==='dusk')add('rift','You need healing to finish the trade','Keep the slow and trade Spellblade damage for sustain in long fights.');
  if(on('stick'))add('dusk');
  if(on('duel'))add('plate');
  if(damage==='magic')add(on('brawl')||a.n('W')?'force':'kaenic');

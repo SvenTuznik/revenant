@@ -178,9 +178,9 @@ for(let i=0;i<300;i++){
 console.log(count,'item slots and',swaps,'scenario previews checked.');
 import {costToFinish,components,buildToward} from './engine.js';
 import {studyPanel} from './evidence.js';
-import {study} from './study.js?v=8';
-assert.deepEqual(study.map(x=>[x.n,x.players]),[[1039,727],[945,673],[718,518]]);
-for(const slot of study)for(const item of Object.values(slot.items))for(const rows of Object.values(item)){
+import {study} from './study.js?v=9';
+assert.deepEqual(study.map(x=>[x.n,x.players]),[[1669,1159],[1509,1061],[1161,827]]);
+for(const slot of study.flatMap(s=>[s,...Object.values(s.groups)]))for(const item of Object.values(slot.items))for(const rows of Object.values(item)){
  assert.equal(rows.length,4);
  for(const rec of rows)if(rec){
   const [games,players,wr,gold]=rec;
@@ -216,3 +216,28 @@ for(const component in components){
 }
 for(const bad of ['sheen','constructor','__proto__',null,[]])assert.equal(plan(sample(0,{component:bad})).component,'');
 console.log('Component, pricing, evidence, privacy and live override checks passed.');
+// Verify sample filters and preserve denominators in small groups.
+assert.match(studyPanel(0,'ryl','dusk','team','emerald'),/641 games · 441 players/);
+assert.match(studyPanel(0,'ryl','dusk','team','lower'),/965 games · 715 players/);
+const after=studyPanel(1,'rift','dusk','team','ryl');
+assert.match(after,/606 games · 464 players/);
+assert.match(after,/13 games · 12 players/);
+assert.match(after,/53\.6%/);
+assert.equal(study[1].groups.ryl.items.dusk.team[2][2],null);
+assert.match(studyPanel(2,'vis','rift','jungle','dusk'),/374 games · 248 players/);
+assert.match(studyPanel(0,'ryl','dusk','team','not-a-group'),/1,669 games/);
+const confirmed=sample(3,{owned:['ryl','steel'],flags:['stick']});
+const confirmedPlan=plan(confirmed);
+assert.equal(confirmedPlan.next,'dusk');
+assert.match(confirmedPlan.notes.dusk,/Rylai’s/);
+assert.equal(alternatives(confirmed,confirmedPlan,'dusk')[0].other,'rift');
+for(const condition of ['burst','brawl','short','mr','hp','auto','cc','crit','kite','slow','gap','duel','heal','peel']){
+ const trial=plan({...confirmed,flags:['stick',condition]});
+ assert(!trial.notes.dusk.startsWith('Rylai’s keeps'),condition);
+}
+assert.equal(plan({...confirmed,flags:['stick','brawl']}).next,'rift');
+assert.notEqual(plan({...confirmed,gold:-1}).next,'dusk');
+assert(!plan({...confirmed,owned:['ryl','steel','rift']}).notes.dusk.startsWith('Rylai’s keeps'));
+assert.doesNotMatch(shopHtml(sample(0,{gold:1,flags:['crit']})),/Dark Seal/);
+console.log('First-item groups, rank bands, Dusk follow-up and defensive overrides passed.');
+
