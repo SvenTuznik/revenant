@@ -12,17 +12,19 @@ Choose **Sion & Cho’Gath** and inspect Liandry’s Torment. Both champions gai
 
 Standard and Personalized share the same recommendations. Personalized changes the comparisons you see. No personal win rate or item preference feeds the ranking.
 
-## Patch 26.24 study update · 29 December
+## Patch 26.24 study update · 30 December
 
-Open **Match evidence → Before purchase** to compare the position at slots one to three. This update covers 1,669 eligible games from 1,159 players across four regions. Revenant uses the latest frame before item completion. Each player has equal total weight within each row. Groups below 10 players are hidden, and rates require at least 25 players. The checked-in study.js contains aggregates only. OneTricks and local imports stay separate.
+Open **Match evidence → Before purchase** to compare the position at slots one to three. This update covers 2,184 eligible games from 1,523 players across four regions. Revenant uses the latest frame before item completion. Each player has equal total weight within each row. Groups below 10 players are hidden, and rates require at least 25 players. The checked-in study.js contains aggregates only. OneTricks and local imports stay separate.
 
-Use **Compare games** to select a rank group, or choose a shared first item for slots two and three. The third slot can still include different second purchases. Start with team gold. It predicted outcomes more accurately than the jungle gap at first completion in a separate check of 609 games from 432 previously unseen players. Filters only affect the comparison.
+Use **Compare games** to select a rank group, or choose a shared first item for slots two and three. The third slot can still include different second purchases. Start with team gold. It predicted outcomes more accurately than the jungle gap at first completion in a separate check of 509 games from 364 previously unseen players. Filters only affect the comparison.
 
-After you buy Rylai’s, select **In game → Landing autos** if you can keep attacking between spells. Dusk and Dawn can move ahead of Riftmaker when you have no urgent defensive or sustain needs. Use **Long fights** if you need sustain. The draft defaults are unchanged.
+After you buy Rylai’s, select **In game → Landing autos** if you can keep attacking between spells. Dusk and Dawn can move ahead of Riftmaker when you have no urgent defensive or sustain needs. Use **Long fights** if you need sustain. In 43 pairs with comparable game states, Dusk buyers won 26 games and Riftmaker buyers won 23. The paired result remains uncertain. Ordinary builds and spell, pet and rune defaults are unchanged.
+
+The 26.24 comparison notes draw on the peer study, with one vote per player. For the second item, each player appeared in at most one pair. The matching used the same region and rank band, purchases within two minutes, jungle levels within one, team gaps within 1,500g and jungle gaps within 600g. Only aggregate results are published. Earlier purchase timing and winning a game do not establish causation.
 
 In game, choose a component you already own before your first legendary. The three choices each contribute 900 gold toward their own recipe. A shared piece leaves the choice open. The planner follows the selected recipe in an ordinary game, defers to direct fight adjustments and clears the component after a legendary is recorded. The choice never affects the draft or the rune page.
 
-The first qualifying purchase of Giant’s Belt, Sheen or Fated Ashes agreed with the eventual opener in 306 of 318 eligible games in that new group. The check includes only purchases on a visit earlier than completion, at least 90 seconds after game start with a prior frame at most 65 seconds old and usable shop history. These signals describe build intent. They do not estimate an item’s effect on winning.
+The first qualifying purchase of Giant’s Belt, Sheen or Fated Ashes agreed with the eventual opener in 270 of 276 eligible games in that new group. The check includes only purchases on a visit earlier than completion, at least 90 seconds after game start with a prior frame at most 65 seconds old and usable shop history. These signals describe build intent. They do not estimate an item’s effect on winning.
 
 Run `node revenant/verify.mjs` and `node verify.mjs` from the repository root. Keep the root product URL and nested entry in sync with `node verify.mjs --sync` after HTML changes.
 

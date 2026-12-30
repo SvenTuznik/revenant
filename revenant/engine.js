@@ -239,7 +239,7 @@ function compute(s,useTeam){
  rocket:'Use the dash to get into range of '+list(en('L'),target)+' before E or R. If you can already land Q, consider Rylai’s for the chase.',
  steel:aa.length?'Take less damage from basic attacks by '+hits+'. The armor helps against physical spells too.':'Use Steelcaps against basic attacks and physical damage. Check whether magic damage or crowd control is the bigger problem.',
  merc:strongCC&&a.hard.length?'Tenacity shortens control from '+ccNames+'. It cannot shorten knockups or suppression.':'Reduce magic damage from '+list(magic,'their spellcasters')+' and shorten eligible crowd control.',
- swift:'Repeated slows are costing you contact. Reduce their strength and move faster between camps.',
+ swift:on('slow')?'Reduce the slows that keep ending your chase. Switch to Mercury’s Treads if a root or stun is what stops you using W.':on('kite')?'Use the speed to stay close after Q. If you die to basic attacks on the way in, take Steelcaps.':'Consider the extra speed if slows cost you a second hit. Check whether stuns or basic attacks are the bigger risk.',
  sorc:'You have protection and a lead. Spend on flat magic penetration to threaten low-MR carries.',
  rand:'If '+list(en('R'),'their carry')+' builds crit, reduce critical hits and slow them when you reach melee range.',
  zhon:'Block a key burst from '+list(physical,who)+' with stasis. Use it after activating your passive when possible.',
@@ -303,13 +303,24 @@ function compute(s,useTeam){
  if(on('brawl'))add('rift',98);
  // Only the live player can confirm repeated attacks after the slow.
  // Protect defensive choices and keep sustain when long trades matter.
- const followRylai=u&&done.length===1&&first==='ryl'&&on('stick')&&!priority&&!screen&&!peel&&
+ const afterRylai=u&&done.length===1&&first==='ryl';
+ const followRylai=afterRylai&&on('stick')&&!priority&&!screen&&!peel&&
    !crossfire&&!kited&&!tooFar&&!shortTrade&&!long&&!health&&!wantsMR&&!strongCC&&!a.heal&&
    !['hp','cc','heal','mr','auto','crit','duel','burst','brawl','short','gap','slow','kite'].some(on);
  if(followRylai){
   add('dusk',91);
-  notes.dusk='Rylai’s keeps them in reach. Weave attacks between spells for Spellblade. Switch to Riftmaker if you need sustain to finish the fight.';
- }else if(on('stick')&&contactRead&&!fighter&&!priority&&!health)add('dusk',88);
+  notes.dusk='Rylai’s keeps them in reach. Attack after each spell for Spellblade. If you stay in range but lose the extended trade, take Riftmaker for sustain.';
+ }else if(on('stick')&&contactRead&&!fighter&&!priority&&!health){
+  // A generic on-hit bonus must not undo a specific second-item response.
+  if(!afterRylai||!['heal','hp','cc','mr','crit','auto','brawl','burst','duel'].some(on))add('dusk',88);
+ }
+ if(afterRylai&&!priority){
+  if(on('brawl'))notes.rift='The slow keeps you close, but you need to survive the trade. Stay in combat for the healing. Use Dusk and Dawn if you can finish the fight with repeated attacks instead.';
+  else if(!on('short')&&!peel&&!kited&&!tooFar&&!health&&!a.heal&&!wantsMR&&!on('cc')){
+   notes.rift='Choose sustain if you stay in range but lose the trade. If Rylai’s lets you attack between spells and you can survive, compare Dusk and Dawn at the same price.';
+   if(!followRylai)notes.dusk=on('stick')?'Use the slow to land Spellblade hits after casts. Keep Riftmaker if you need healing to stay in the fight.':'Check your last fight. Only move Dusk and Dawn up if the slow gave you repeated attacks after casting.';
+  }
+ }
  if(earlyBurn)add('liand',99);
  if(on('crit')||on('auto'))add(armor,99);
  if(on('mr')||wantsMR)add(pen,on('mr')?102:61);

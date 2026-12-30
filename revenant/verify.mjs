@@ -177,9 +177,9 @@ for(let i=0;i<300;i++){
 }
 console.log(count,'item slots and',swaps,'scenario previews checked.');
 import {costToFinish,components,buildToward} from './engine.js';
-import {studyPanel} from './evidence.js';
-import {study} from './study.js?v=9';
-assert.deepEqual(study.map(x=>[x.n,x.players]),[[1669,1159],[1509,1061],[1161,827]]);
+import {studyPanel,purchaseReason} from './evidence.js';
+import {study} from './study.js?v=10';
+assert.deepEqual(study.map(x=>[x.n,x.players]),[[2184,1523],[1981,1401],[1535,1105]]);
 for(const slot of study.flatMap(s=>[s,...Object.values(s.groups)]))for(const item of Object.values(slot.items))for(const rows of Object.values(item)){
  assert.equal(rows.length,4);
  for(const rec of rows)if(rec){
@@ -217,15 +217,15 @@ for(const component in components){
 for(const bad of ['sheen','constructor','__proto__',null,[]])assert.equal(plan(sample(0,{component:bad})).component,'');
 console.log('Component, pricing, evidence, privacy and live override checks passed.');
 // Verify sample filters and preserve denominators in small groups.
-assert.match(studyPanel(0,'ryl','dusk','team','emerald'),/641 games · 441 players/);
-assert.match(studyPanel(0,'ryl','dusk','team','lower'),/965 games · 715 players/);
+assert.match(studyPanel(0,'ryl','dusk','team','emerald'),/796 games · 556 players/);
+assert.match(studyPanel(0,'ryl','dusk','team','lower'),/1,324 games · 963 players/);
 const after=studyPanel(1,'rift','dusk','team','ryl');
-assert.match(after,/606 games · 464 players/);
-assert.match(after,/13 games · 12 players/);
-assert.match(after,/53\.6%/);
+assert.match(after,/830 games · 634 players/);
+assert.match(after,/17 games · 16 players/);
+assert.match(after,/59\.5%/);
 assert.equal(study[1].groups.ryl.items.dusk.team[2][2],null);
-assert.match(studyPanel(2,'vis','rift','jungle','dusk'),/374 games · 248 players/);
-assert.match(studyPanel(0,'ryl','dusk','team','not-a-group'),/1,669 games/);
+assert.match(studyPanel(2,'vis','rift','jungle','dusk'),/459 games · 309 players/);
+assert.match(studyPanel(0,'ryl','dusk','team','not-a-group'),/2,184 games/);
 const confirmed=sample(3,{owned:['ryl','steel'],flags:['stick']});
 const confirmedPlan=plan(confirmed);
 assert.equal(confirmedPlan.next,'dusk');
@@ -236,8 +236,24 @@ for(const condition of ['burst','brawl','short','mr','hp','auto','cc','crit','ki
  assert(!trial.notes.dusk.startsWith('Rylai’s keeps'),condition);
 }
 assert.equal(plan({...confirmed,flags:['stick','brawl']}).next,'rift');
+assert.notEqual(plan({...confirmed,flags:['stick','heal']}).next,'dusk');
 assert.notEqual(plan({...confirmed,gold:-1}).next,'dusk');
 assert(!plan({...confirmed,owned:['ryl','steel','rift']}).notes.dusk.startsWith('Rylai’s keeps'));
 assert.doesNotMatch(shopHtml(sample(0,{gold:1,flags:['crit']})),/Dark Seal/);
 console.log('First-item groups, rank bands, Dusk follow-up and defensive overrides passed.');
 
+
+assert.match(after,/43 pairs/);
+assert.match(studyPanel(0,'dusk','ryl'),/69 seconds/);
+assert.doesNotMatch(studyPanel(0,'dusk','ryl','team','emerald'),/69 seconds/);
+assert.doesNotMatch(studyPanel(2,'dusk','rift','team','ryl'),/43 pairs/);
+assert.match(shopHtml(sample(0,{gold:1})),/31 seconds.*40 seconds/);
+assert.doesNotMatch(shopHtml(sample(0,{gold:1,owned:['ryl']})),/31 seconds/);
+assert.match(shopHtml(sample(0,{gold:1,owned:['ryl']})),/first item is complete/);
+assert.match(purchaseReason(confirmedPlan,'dusk','rift'),/26 games.*23/);
+assert.equal(purchaseReason(confirmedPlan,'ryl','dusk'),'');
+assert.match(purchaseReason({path:['ryl','merc','rift'],done:[]},'rift','dusk'),/43 pairs/);
+assert.equal(purchaseReason({path:['dusk','merc','rift'],done:[]},'rift','dusk'),'');
+assert.match(purchaseReason(confirmedPlan,'steel','swift'),/slows/);
+assert.equal(purchaseReason(confirmedPlan,'merc','steel'),'');
+console.log('Purchase order, paired evidence and Seal timing checks passed.');

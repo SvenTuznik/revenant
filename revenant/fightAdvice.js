@@ -186,6 +186,8 @@ export function alternatives(s,p,k,preferences=[]){
  if(bootKeys.includes(k)){
   if(on('cc'))add('merc');
   if(on('slow'))add('swift');
+  else if(on('kite')&&!a.priority&&!a.strongCC&&!on('crit')&&!on('auto')&&!on('burst'))
+   add('swift','You reach them but lose the chase','Swiftness helps you stay close if you can survive the approach. Keep Steelcaps against repeated attacks or Mercury’s Treads for roots and stuns.');
   if(on('crit')||on('auto')||damage==='physical')add('steel');
   if(damage==='magic')add('merc');
   for(const h of specific)add(h.other);
@@ -217,10 +219,14 @@ export function alternatives(s,p,k,preferences=[]){
  if(on('kite')||on('peel')||on('slow'))add('ryl');
  if(on('hp')&&!on('short'))add('liand');
  if(on('brawl')&&!on('short'))add('rift');
- const afterRylai=p.done.length===1&&p.done[0]==='ryl'&&path.filter(x=>!bootKeys.includes(x))[1]===k;
- if(afterRylai&&k==='rift'&&!a.priority&&!a.peel&&!a.kited&&!a.tooFar&&!a.health&&!on('brawl')&&!on('short')&&!on('cc')&&!on('hp'))
-  add('dusk','Rylai’s lets you land repeated attacks','Weave attacks after spells for damage. Keep Riftmaker if you need the healing to survive the trade.');
- if(afterRylai&&k==='dusk')add('rift','You need healing to finish the trade','Keep the slow and trade Spellblade damage for sustain in long fights.');
+ // Compare the actual second legendary, ignoring boots. Keep explicit counters first.
+ const legendaries=path.filter(x=>!bootKeys.includes(x));
+ const afterRylai=legendaries[0]==='ryl'&&legendaries[1]===k;
+ const livePair=afterRylai&&p.done.length===1;
+ const openTrade=!a.priority&&!a.peel&&!a.kited&&!a.tooFar&&!a.health&&!on('brawl')&&!on('short')&&!on('cc')&&!on('hp');
+ if(afterRylai&&k==='rift'&&openTrade&&(livePair||(!p.done.length&&!p.teams.exposed&&!a.strongCC&&!a.heal&&!p.burn.later&&!a.long&&!p.shortTrade)))
+  add('dusk',livePair?'The slow gives you repeated attacks':'If Rylai’s lets you keep attacking','Both items cost the same. Dusk rewards an attack after each spell. Keep Riftmaker if you need healing to survive the return damage.');
+ if(afterRylai&&k==='dusk'&&!on('short'))add('rift','You stay in reach but lose the long trade','Keep Rylai’s. Take Riftmaker for sustain if you survive the opening damage but run out of health before the fight ends.');
  if(on('stick'))add('dusk');
  if(on('duel'))add('plate');
  if(damage==='magic')add(on('brawl')||a.n('W')?'force':'kaenic');

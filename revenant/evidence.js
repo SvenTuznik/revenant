@@ -1,4 +1,4 @@
-import {study} from './study.js?v=9';
+import {study} from './study.js?v=10';
 import {ITEMS,bootKeys} from './engine.js';
 import {CHAMPS} from './champions.js';
 import {worldwide as world,matchups} from './benchmarks.js';
@@ -69,6 +69,18 @@ export function sameSlot(s,p,k,alt){
  const msg=thin?'Too few comparable purchases or too much dependence on one player.':'These observations lack comparable team states after purchase.';
  return '<div class="sameSlot"><b>'+ordinal[i]+' legendary · '+side+'</b>'+row(k)+row(alt)+'<small>OneTricks sample · Before purchase · '+(live?'Even is within 300 gold of the other jungler. ':'')+msg+' '+hint+'</small><details><summary>Why compare this way?</summary><p>Jalovaara compares estimated win chances before and after an action in similar game states. Our 100-game sample can check gold and purchase order. It cannot establish how much an item changed the outcome. See '+link('https://sal.aalto.fi/publications/pdf-files/theses/mas/tjal24a_public.pdf','the thesis, chapters 4–5')+'.</p></details></div>';
 }
+// Aggregate peer checks only. Keep report text separate from plan scoring and from OneTricks.
+const pairedResult='Dusk buyers were often ahead. In 43 pairs matched on region, rank band, time, level and gold, Dusk won 26 games and Riftmaker won 23. The difference is uncertain.';
+const openerResult='Rylai’s finished 69 seconds earlier at the median. Dusk’s win rate was close to Rylai’s after accounting for the draft, time and gold.';
+export function purchaseReason(p,k,o){
+ const path=p.path.filter(x=>!bootKeys.includes(x));
+ const pair=[k,o].sort().join('/');
+ if(path[0]===k&&pair==='dusk/ryl'&&!p.done.length)return openerResult;
+ if(path[0]==='ryl'&&path[1]===k&&pair==='dusk/rift')return pairedResult;
+ if(bootKeys.includes(k)&&pair.includes('swift')&&['merc','steel'].includes(k==='swift'?o:k))
+  return 'Swiftness buyers were often in a better position already. Look for slows that actually cost you a hit. Roots and stuns call for a different response.';
+ return '';
+}
 // A group represents either a rank band or an opener. Never pool the two.
 const scopeLabel=(key)=>({
  all:'All ranks',emerald:'Emerald+',lower:'Iron to Platinum',
@@ -91,7 +103,10 @@ export function studyPanel(i,k,o,axis='team',scope='all'){
  const med=key=>row(key,0)?gold(row(key,0)[3]):'—';
  const pair=[k,o].sort().join('/');
  const tip=scope==='ryl'&&i===1&&pair==='dusk/rift'
-  ?'If the slow buys you repeated attacks, compare Dusk and Dawn. Keep Riftmaker for fights where you need the healing. Few players tried both paths.'
+  ?'Use Dusk if you can keep attacking after spells. Keep Riftmaker for sustain. '+pairedResult
+  :i===0&&pair==='dusk/ryl'&&scope==='all'?openerResult
+  :i===0&&pair==='dusk/ryl'&&scope==='lower'?'The earlier Dusk lead did not repeat in the newest group. Check whether you can stay close enough to attack before committing to it.'
+  :i===0&&pair==='dusk/ryl'&&scope==='emerald'?'Neither opener has a clear advantage in this rank group. Choose the slow for control or Dusk for repeated attacks.'
   :scope==='dusk'&&i===1&&pair==='rift/ryl'
   ?'Keep Riftmaker when you can stay in reach. Move Rylai’s up if the target escapes after your first hit.'
   :'Compare the same row. A lead before shopping can explain a higher win rate.';
@@ -107,9 +122,9 @@ export function studyPanel(i,k,o,axis='team',scope='all'){
   <p class="note">${team?'Even means the two teams were within 1,000g.':'Even means both junglers were within 300g.'} Each player counts once per row. A dash hides rates below 25 players.</p>
   <p class="note">${tip}</p>
   <details><summary>How the comparison works</summary>
-  <p>Ranked solo/duo in NA, EU West, Korea and Taiwan through Dec 29, 2026. We use the last reading before the item. Boots are separate. Sample totals include every item in this slot. Each rate and median gap gives every player equal weight within the group.</p>
+  <p>Ranked solo/duo in NA, EU West, Korea and Taiwan through Dec 30, 2026. We use the last reading before the item. Boots are separate. Sample totals include every item in this slot. Each rate and median gap gives every player equal weight within the group.</p>
   <p>Ranks are recorded at collection. All ranks includes unranked or unknown records. An “After” group covers all ranks with the same first legendary. The third slot can include different second items. Changing the group only affects this view.</p>
-  <p>Team gold predicted results more accurately than jungle gold at first completion in a separate test of 609 games from 432 new players. These results cannot establish an item’s effect on wins. Rates never set build priority.</p></details>`;
+  <p>Team gold predicted results more accurately than jungle gold at first completion in a separate test of 509 games from 364 new players. Matched pairs and timing comparisons use the wider peer study and exclude the planner owner. A pair uses two different players, each matched once. These results cannot establish an item’s effect on wins. Rates never set build priority.</p></details>`;
 }
 
 function stateBlock(k,q,lead){
