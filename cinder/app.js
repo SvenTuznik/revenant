@@ -7,7 +7,7 @@ import {groupGames} from '../revenant/profile.js';
 import {costToFinish,buildToward,components,roles,example,fresh,blank,ITEMS as I,bootKeys,firstKeys,flags,trees,runeLabel,defaults,incompat,plan,restore,list} from './engine.js';
 import {itemImg,itemEffect,itemGuide,installItemTips,focusSelection,enemyPick,gameView,pathHelp} from './interface.js';
 import {matchups,alternatives,pathInsights,preview,toggleFlag,strategy} from './choices.js';
-import {sources,builds,jungle,duos} from './data.js';
+import {sources,builds,jungle,duos,partners,duration} from './data.js';
 const $=id=>document.getElementById(id);
 const SLOT='cinder:26.24:1',profileKey='cinder:prefs:1',journalKey='cinder:results:1';
 const studyKeys=Object.keys(I).filter(k=>!bootKeys.includes(k)).sort((a,b)=>I[a][0].localeCompare(I[b][0]));
@@ -369,19 +369,25 @@ function online(id){
  if(l)rows.push(['LoLalytics',num(l[1]),l[0]+'%',sign(l[2])+' pp']);
  if(o)rows.push(['OP.GG',num(o[1]),o[0]+'%','—']);
  if(q)rows.push(['Winrate.gg',num(q.n),q.w+'%','—']);
- if(!rows.length)return '';
+ if(!rows.length&&!duration[id])return '';
+ const d=duration[id];
+ const byTime=d?'<p><b>Games against '+nam(id)+' by length</b><br>'+d[4].toFixed(1)+'% wins through 25 minutes · '+d[5].toFixed(1)+'% in longer games.</p><small>MetaBot · '+num(d[1])+' games · all ranks · 26.23–24. The opponent is in their most common role, which may differ from jungle. Game length is an outcome, so this cannot tell you whether to stall.</small>':'';
  const path=q?'<details><summary>First purchases against '+nam(id)+'</summary>'+table(['Opening','Wins','Pick rate'],Object.entries(q.slots).map(([k,[w,p]])=>[title(k),w+'%',p+'%']))+
  table(['Boots','Wins','Games'],Object.entries(q.boots).map(([k,[w,n]])=>[title(k),w+'%',num(n)]))+
  table(['Pet without potion','Wins','Games'],Object.entries(q.pets).map(([k,[w,n]])=>[({red:'Scorchclaw',green:'Mosstomper',blue:'Gustwalker'})[k],w+'%',num(n)]))+
  '<p>Winrate.gg · All ranks · 16.23–24. Only available rows are shown. Players choose gear in response to the rest of the draft and their lead. '+(repeatEdge(id)?'Kraken has a small observed edge. Consider it when your team can hold opponents in place. ':'')+(bootLean(id)?'In close mixed drafts, '+title(bootLean(id))+' gets the tie-break. ':'')+'</p><a target="_blank" rel="noopener noreferrer" href="https://winrate.gg/champion/shyvana/vs/'+id.toLowerCase()+'/items?position=JUNGLE">View item breakdown ↗</a></details>':'';
  return (difficult(id)?'<div class="callout"><b>Protect your first clear.</b> Two large samples flag this opponent. Start with Trinity’s health unless you have a specific reason to change.</div>':'')+
- table(['Other sources','Games','Shyvana wins','Adjusted gap'],rows)+'<small>LoLalytics and OP.GG use Emerald+ on 16.24. The gap adjusts for both champions’ win rates. Winrate.gg includes all ranks across 16.23–24. Samples overlap.</small>'+path;
+ table(['Other sources','Games','Shyvana wins','Adjusted gap'],rows)+'<small>LoLalytics and OP.GG use Emerald+ on 16.24. The gap adjusts for both champions’ win rates. Winrate.gg includes all ranks across 16.23–24. Samples overlap.</small>'+path+byTime;
 }
 function crosscheck(){
- return '<details><summary>Compare all '+scoutIds.length+' jungle opponents</summary><p>Shyvana wins · games, Emerald+ on 26.24 / 16.24. LoLalytics adjusts the gap for both champions. A dash means no captured row.</p>'+table(['Opponent','MetaBot','LoLalytics','OP.GG','Adjusted gap'],scoutIds.map(id=>[nam(id),wrCell(jungle[id]),wrCell(lol[id]),wrCell(op[id]),lol[id]?sign(lol[id][2])+' pp':'—']))+
+ const allyRows=(data)=>Object.entries(data).map(([key,[v,n,g]])=>{const [pos,id]=key.split(':');return [nam(id),roles[pos],num(n),v.toFixed(1)+'%',sign(g)+' pp']}).sort((a,b)=>a[0].localeCompare(b[0]));
+ const allyHead=['Ally','Role','Games','Pair wins','Gap'];
+ const timing='<details><summary>Game length against 40 opponents</summary><p>MetaBot · all ranks · 26.23–24. The opponent is in their most played role, which can differ from jungle. Games that end early can reflect large leads or early surrenders. Rates are from Shyvana’s side.</p>'+table(['Opponent','Games','Wins','≤ 25 min','> 25 min','Dmg/min','Gold/game'],Object.entries(duration).map(([id,[v,n,d,g,e,l]])=>[nam(id),num(n),v+'%',e+'%',l+'%',num(d),num(g)]))+'</details>';
+ return timing+'<details><summary>Allied lane partners · two samples</summary><p>All ranks · Dec 30 · Selected from MetaBot’s 123,382-game synergy table. The gap compares a pair with its expected win rate.</p>'+table(allyHead,allyRows(partners))+'<p>Emerald+ · Dec 23. These rows overlap with the all-rank table.</p>'+table(allyHead,allyRows(duos))+'</details>'+
+ '<details><summary>Compare all '+scoutIds.length+' jungle opponents</summary><p>Shyvana wins · games, Emerald+ on 26.24 / 16.24. LoLalytics adjusts the gap for both champions. A dash means no captured row.</p>'+table(['Opponent','MetaBot','LoLalytics','OP.GG','Adjusted gap'],scoutIds.map(id=>[nam(id),wrCell(jungle[id]),wrCell(lol[id]),wrCell(op[id]),lol[id]?sign(lol[id][2])+' pp':'—']))+
  '<p>With at least 400 games at each of LoLalytics and OP.GG, an adjusted gap of −1.5 points or worse and an OP.GG result below 49% favor a safer start. This rule applies to '+scoutIds.filter(difficult).map(nam).join(', ')+'.</p></details>'+
  '<details><summary>Check the build against other sources</summary><p>Mobalytics reports 51.3% over 125,732 Emerald+ games. Its standard route also starts Trinity into Shojin. OP.GG shows the third-item split below.</p>'+table(['OP.GG · Emerald+','Games','Wins'],[['Trinity → Shojin → Dance','8,128','57.94%'],['Kraken → Dusk → Dance','2,269','55.62%'],['Trinity → Shojin → Jak’Sho','1,003','54.74%'],['Trinity → Shojin → Sterak’s','733','59.89%']])+
- '<p>Winrate.gg covers 1,073,736 all-rank games across 16.23–24. Its first-slot results are 52.9% Trinity and 53.4% Kraken. For '+Object.keys(wr).length+' jungle opponents, see Team matchup for item, boot and pet splits.</p><p>If contact and allied setup are strong, a Kraken gap of at least 1.5 points with 10% pick rate in at least 2,000 matchup games can break a tie. In mixed damage drafts, defensive boots need 300 games per option and a two-point gap for a tie-break. Direct threats take priority.</p></details>';
+ '<p>Winrate.gg covers 1,452,403 all-rank games across 16.23–24. Its first-slot results are 52.9% Trinity and 53.4% Kraken. For '+Object.keys(wr).length+' jungle opponents, see Team matchup for item, boot and pet splits.</p><p>If contact and allied setup are strong, a Kraken gap of at least 1.5 points with 10% pick rate in at least 2,000 matchup games can break a tie. In mixed damage drafts, defensive boots need 300 games per option and a two-point gap for a tie-break. Direct threats take priority.</p></details>';
 }
 function pathStats(view,k){
  if(bootKeys.includes(k))return '<p>'+({steel:'Steelcaps appeared in 18 archive games with 10 wins.',merc:'Mercs appeared in 32 archive games with 16 wins.',glut:'Only two completed pairs in this sample.',swift:'No completed pair in this sample.'})[k]+' Choose by damage and control.</p>';
@@ -412,7 +418,7 @@ function explore(){
  '<details><summary>First fights, dragon and defensive timing</summary><p>The first dragon died before Shyvana ranked R in 35 of 60 recorded skill orders. Only three of 65 were level six at 6:00. Check Fury and nearby allies before assuming you can contest.</p>'+
  table(['Archive situation','Wins','Games'],[['No death by six',25,38],['Died by six',9,23],['Dance third · team ahead before buy',12,13],['Dance third · team behind before buy',2,7]])+
  '<p>The first qualifying component was bought at a median 4:07. Of 53 completed boot pairs, 52 came after a major item. Death’s Dance buyers already had a median team lead of 2,246g. Consider how likely a fast takedown is before buying it.</p></details>'+
- '<details><summary>MetaBot · 71 jungle matchups</summary><p>Emerald+ · Dec 25 · Shyvana’s side. Small groups are unstable. Deltas at 15 minutes.</p>'+table(['Opponent','Games','Wins','Gold','CS'],entries.map(([id,[wr,n,g,cs]])=>[nam(id),num(n),wr.toFixed(1)+'%',sign(g),sign(cs)]))+'</details>'+crosscheck()+'<h3>Sources and scope</h3><p>Ranked PC games only. The archive samples Mordekaiser players. Their ranks and repeat histories do not identify Shyvana players. Public observations are descriptive. No per-match probability is issued.</p>'+links()+'</div>','preferences');
+ '<details><summary>MetaBot · 80 jungle matchups</summary><p>Emerald+ · ranked solo and flex · Dec 30 · 80 rows from a 55,183-game sample. Results shown from Shyvana’s side. Small groups are unstable. Deltas at 15 minutes.</p>'+table(['Opponent','Games','Wins','Gold','CS'],entries.map(([id,[wr,n,g,cs]])=>[nam(id),num(n),wr.toFixed(1)+'%',sign(g),sign(cs)]))+'</details>'+crosscheck()+'<h3>Sources and scope</h3><p>Ranked PC games only. The archive samples Mordekaiser players. Their ranks and repeat histories do not identify Shyvana players. Public observations are descriptive. No per-match probability is issued.</p>'+links()+'</div>','preferences');
  modal.scrollTop=0;
 }
 function routeDialog(){
@@ -438,8 +444,10 @@ function teamView(){
  const profile=(xs)=>[xs.filter(x=>x.has('E')||x.has('C')).length,xs.filter(x=>x.has('F')||x.has('H')).length,xs.filter(x=>x.has('L')).length,xs.filter(x=>x.has('P')).length];
  const u=profile([...allies,{has:k=>'FE'.includes(k)}]),v=profile(foes);
  const chart=table(['Kit traits','Allies','Enemies'],['Engage or control','Frontline','Range','Protection'].map((n,i)=>[n,u[i],v[i]]));
- const pairs=allies.filter(x=>duos[x.i+':'+x.id]).map(x=>{const [wr,n,delta]=duos[x.i+':'+x.id];return [x.name,num(n),wr.toFixed(1)+'%',sign(delta)+' pp']});
- const synergy=pairs.length?'<h3>Ally pairs · Emerald+</h3>'+table(['Ally','Games','Pair wins','vs expected'],pairs)+'<p>Selected Dec 23 pairings. These differences reflect both roles’ baseline rates. They cannot be added together.</p>':'';
+ const pairs=allies.flatMap(x=>[[partners,'All ranks · Dec 30'],[duos,'Emerald+ · Dec 23']].flatMap(([data,source])=>{
+  const z=data[x.i+':'+x.id];return z?[[x.name,source,num(z[1]),z[0].toFixed(1)+'%',sign(z[2])+' pp']]:[];
+ }));
+ const synergy=pairs.length?'<h3>Ally pairs</h3>'+table(['Ally','Sample','Games','Pair wins','vs expected'],pairs)+'<p>These differences reflect both roles’ baseline rates. The samples overlap. Do not add the gaps together.</p>':'';
  const jungler=!j?'Pick the opposing jungler to see the matchup.':!z?'No MetaBot row for this jungle pick. Use the kit notes below.':'<div class="callout"><b>Shyvana vs '+j.name+' · '+z[0].toFixed(1)+'% observed wins</b><br>'+num(z[1])+' MetaBot Emerald+ games · '+(z[2]==null?'No 15-minute deltas available.':sign(z[2])+'g · '+sign(z[3])+' CS · '+sign(z[4])+' XP at 15 minutes.')+(z[1]<200?' Small sample.':'')+'</div>';
  return '<div class="row"><h2>Team matchup</h2>'+button('view','Build &amp; runes','plain','data-value="build"')+'</div><div class="cnotes">'+
  (s.draft.includes('')?'<p class="partial">Partial draft · '+s.draft.filter(Boolean).length+' of 10 selected.</p>':'')+
@@ -450,7 +458,7 @@ function teamView(){
  '<h3>Where to play</h3><p>'+ (a.setup.length?'Clear toward '+list(a.setup)+' when their wave allows a gank.':'Clear toward the lane that can rotate first.')+' '+(peel.length?'Stay in range of '+list(peel)+' after R.':'Avoid a deep landing without protection.')+'</p>'+
  '<p>Before a late objective, hold a nearby camp for Fury. Compare team gold and nearby numbers before trusting a jungle lead.</p><h3>Threat matrix</h3>'+
  foes.map(x=>'<div class="crow">'+portrait(x.id,38)+'<div><b>'+x.name+' · '+['Physical','Magic','Mixed'][['p','m','x'].indexOf(x.dmg)]+' · '+(levels[x.level]?.short||paths[x.build])+'</b>'+x.kit.threat+'. Approach '+x.kit.when+'.'+(x.kit.cc?' Tenacity helps with '+x.kit.cc+'.':'')+(x.kit.immune?' Tenacity cannot shorten '+x.kit.immune+'.':'')+'</div></div>').join('')+
- synergy+'<p class="soft">Matchups from Dec 25. Public tables describe historical games. No forecast for this draft.</p>'+button('evidence','Open statistical report','plain')+links()+'</div>';
+ synergy+'<p class="soft">Matchups from Dec 30. Public tables describe historical games. No forecast for this draft.</p>'+button('evidence','Open statistical report','plain')+links()+'</div>';
 }
 
 function defenseSummary(s,p){

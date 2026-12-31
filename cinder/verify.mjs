@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import {CHAMPS as C} from '../revenant/champions.js';
 import {paths} from '../revenant/paths.js';
 import {fresh,example,blank,plan,restore,legal,ITEMS,bootKeys,firstKeys,flags} from './engine.js';
-import {jungle,duos,builds} from './data.js';
+import {jungle,duos,builds,partners,duration} from './data.js';
 import {op,lol,wr,difficult} from './public.js';
 const opponents=new Set([...Object.keys(jungle),...Object.keys(lol),...Object.keys(op)]);
-for(const id of [...opponents,...Object.keys(wr),...Object.keys(duos).map(x=>x.split(':')[1])])assert(C[id],id);
+for(const id of [...Object.keys(duration),...opponents,...Object.keys(wr),...Object.keys({...partners,...duos}).map(x=>x.split(':')[1])])assert(C[id],id);
 for(const [key,n,win,,w,g] of builds){
  assert(n>0&&win>0&&win<100&&(!g||w<=g));
  key.split(' ').forEach(k=>assert(ITEMS[k]));
