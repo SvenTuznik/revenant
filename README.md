@@ -1,11 +1,16 @@
 # League of Legends planners
 
-[Revenant · Mordekaiser jungle](https://sventuznik.github.io/revenant/) · [Veil · Akali mid](https://sventuznik.github.io/revenant/veil/)
+[Revenant · Mordekaiser jungle](https://sventuznik.github.io/revenant/) · [Veil · Akali mid](https://sventuznik.github.io/revenant/veil/) · [Cinder — Shyvana jungle](https://sventuznik.github.io/revenant/cinder/)
 
-Both planners are static, patch 26.24 tools for Summoner’s Rift on PC. The registered Riot product URL is **https://sventuznik.github.io/revenant**. The root serves the Mordekaiser planner directly. Keep the Riot verification file at the site root. Existing bookmarks under `/revenant/revenant/` load the same planner and share saved drafts, profiles and game logs.
+All three planners are static, patch 26.24 tools for Summoner’s Rift on PC. The registered Riot product URL is **https://sventuznik.github.io/revenant**. The root serves the Mordekaiser planner directly. Keep the Riot verification file at the site root. Existing bookmarks under `/revenant/revenant/` load the same planner and share saved drafts, profiles and game logs.
 
 - [Revenant](revenant/) keeps its original matchup logic, evidence files and fonts. [Terms](about.html#terms) · [Privacy](about.html#privacy)
 - [Veil](veil/) uses its own lane guides, planning rules, local storage and item reports. It reads the same champion roster, enemy traits, path adjustments, portraits, fonts and common item icons from Revenant. [Terms](veil/about.html#terms) · [Privacy](veil/about.html#privacy)
+- [Cinder](cinder/) shares Revenant’s draft controls and assets. Its Shyvana-specific rules account for Fury, attack uptime, first purchases, defensive needs and the enemy jungler. [Terms](cinder/about.html#terms) · [Privacy](cinder/about.html#privacy)
+
+## Cinder
+
+Open the statistical report in the build view for sources, sample sizes and limitations. MetaBot, LoLalytics, OP.GG, Mobalytics and Winrate.gg snapshots may overlap. Cinder keeps the samples separate. The archive contributes aggregate Shyvana versus Mordekaiser observations only. No raw matches, player identifiers, private study files or API access are needed to run the planner. Use `node cinder/verify.mjs` to check the decision rules.
 
 ## Veil
 
