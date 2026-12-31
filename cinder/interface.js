@@ -214,7 +214,8 @@ export function gameView(s,p,focus,{button,chips,portrait,selects,nam},expanded)
  <div class="row ownedLine"><div class="owned">${owned||track}</div>${inventory}</div>
  ${owned&&track?track:''}${credit}${seal}
  </div>
- ${field('Your gold and level','gold',[[-1,'Behind'],[0,'Even'],[1,'Ahead']],s.gold)}
+ ${field('Your gold and level','gold',[[-1,'Behind'],[0,'Even'],[1,'Ahead'],[2,'Solo lead']],s.gold)}
+ ${p.soloLead?'<small class="splitRead">You lead their jungler but your team trails. Hold R for a fight your allies can reach. In the Mordekaiser sample, this position won 5 of 13 at minute 14.</small>':s.gold===1?'<small class="splitRead">If your team is behind, select Solo lead to protect your advantage.</small>':''}
  ${field('Incoming damage','damage',[['auto','Auto'],['physical','Physical'],['magic','Magic']],s.defense?.split?'recap':s.damage,
  button('recap',(s.defense?.split?'Edit recap':'Death recap')+icon('adjust',15),'plain'))}
  ${s.defense?.split?'<small class="splitRead">Using your recap. Select Auto to clear it.</small>':''}

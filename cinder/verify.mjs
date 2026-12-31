@@ -26,6 +26,11 @@ function check(s){
 const roster=Object.keys(C).filter(id=>id!=='Shyvana');
 assert.equal(check(fresh()).first,'tri');
 check({...fresh(),draft:blank()});
+const solo=restore({...fresh(),phase:'live',gold:2,draft:example[2]});
+assert(check(solo).soloLead);
+assert.equal(check(solo).first,'tri');
+assert.equal(check({...solo,phase:'draft'}).first,'kraken');
+assert.equal(check({...solo,owned:['kraken']}).first,'kraken');
 for(const draft of example)for(const force of firstKeys)check({...fresh(),draft,force});
 for(const id of roster){
  const draft=[...example[0]],i=draft.indexOf(id);
@@ -46,7 +51,7 @@ for(let i=0;i<5000;i++){
  for(let j=0;j<10;j++)if(j!==1)draft[j]=pool.splice(rand(pool.length),1)[0];
  const qty=rand(7);
  while(owned.length<qty){const k=keys[rand(keys.length)];if(legal(owned,k))owned.push(k)}
- const s={...fresh(),draft,phase:'live',flags:[ff[rand(ff.length)],ff[rand(ff.length)]],owned,gold:rand(3)-1};
+ const s={...fresh(),draft,phase:'live',flags:[ff[rand(ff.length)],ff[rand(ff.length)]],owned,gold:rand(4)-1};
  check(restore(JSON.parse(JSON.stringify(s))));
 }
 console.log(checked+' valid plans covering '+roster.length+' opponents, '+opponents.size+' matchup rows and '+Object.keys(paths).length+' enemy paths.');

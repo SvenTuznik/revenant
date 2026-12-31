@@ -72,7 +72,7 @@ export function restore(q){
  s.threats=readRatings(q);s.flags=Object.keys(flags).filter(k=>Array.isArray(q.flags)&&q.flags.includes(k));
  s.watch=q.draft.slice(5).includes(q.watch)?q.watch:'';
  for(const tag of ['builds','observed'])for(const id of q.draft.slice(5).filter(Boolean))if(typeof q[tag]?.[id]==='string')s[tag][id]=q[tag][id];
- s.damage=['magic','physical'].includes(q.damage)?q.damage:'auto';s.form=['red','blue'].includes(q.form)?q.form:'auto';s.gold=[1,-1].includes(q.gold)?q.gold:0;
+ s.damage=['magic','physical'].includes(q.damage)?q.damage:'auto';s.form=['red','blue'].includes(q.form)?q.form:'auto';s.gold=[1,-1,2].includes(q.gold)?q.gold:0;
  s.rune=Object.hasOwn(trees,q.rune)?q.rune:'';s.component=Object.hasOwn(components,q.component)?q.component:'';
  if(q.defense?.split?.length===3&&Array.isArray(q.defense.split)&&q.defense.split.every(v=>Number.isFinite(v)&&v>=0&&v<=1)&&Math.abs(q.defense.split.reduce((a,b)=>a+b,0)-1)<.001)s.defense={split:q.defense.split,raw:Array.isArray(q.defense.raw)&&q.defense.raw.length===3&&q.defense.raw.every(x=>Number.isFinite(+x)&&+x>=0&&+x<=100000)?q.defense.raw.map(Number):undefined};
  if(Array.isArray(q.stats)&&q.stats.length===3&&q.stats.every((n,j)=>Number.isFinite(n)&&n>=(!j?1:0)&&n<=10000))s.stats=q.stats;
@@ -142,13 +142,14 @@ function page(s,a){
 export function plan(s){
  const live=s.phase==='live',a=read(s,live),load=page(s,live?read(s,false):a);
  const {on,foes,melee,front,magic,phys,crit,aa,hard,locks,kite,long,burst,slows,healing,heals,mag,focus,carry,setup,alone,protectedBy}=a;
- const gold=live?s.gold:0,owned=live?[...s.owned]:[],done=owned.filter(k=>!bootKeys.includes(k));
+ const soloLead=live&&s.gold===2;
+ const gold=live&&!soloLead?s.gold:0,owned=live?[...s.owned]:[],done=owned.filter(k=>!bootKeys.includes(k));
  const component=live&&!done.length&&Object.hasOwn(components,s.component)?s.component:'';
  const ranged=list(a.reach,'their back line'),line=list(front,'the nearest target');
  const isCrit=on('crit')||crit.length>=2||crit.some(x=>focus.includes(x)||x.build==='crit');
  const magicHit=mag>=.64||focus.length&&mag>=.53&&focus.every(x=>x.dmg==='m');
  const mixed=mag>.32&&mag<.68;
- const threat=carry||focus[0],crisis=gold<0||on('burst')||on('peel')||!!carry;
+ const threat=carry||focus[0],crisis=soloLead||gold<0||on('burst')||on('peel')||!!carry;
  const redZone=(on('slow')||slows.length>=3)&&!hard&&!magicHit;
  const opponent=a.jg?.id,lean=bootLean(opponent);
  const boot=owned.find(x=>bootKeys.includes(x))||(on('cc')?'merc':on('slow')?'swift':on('auto')||on('crit')||mag<.24||carry?.dmg==='p'&&carry.has('A')?'steel':magicHit||hard||locks.length>=2&&mag>=.44?'merc':redZone||kite&&aa.length<2&&locks.length<=1?'swift':lean&&mag>=.45&&mag<=.55&&aa.length<3?lean:mag>.53?'merc':'steel');
@@ -157,7 +158,7 @@ export function plan(s){
  const classic=on('stick')||long&&front.length>=2&&setup.length>=1;
  let nominal=contact&&classic?'kraken':(on('gap')||on('kite')||kite&&a.engage.length>=2&&slows.length>=2)&&!on('burst')&&!on('peel')&&gold>=0&&locks.length<3?'plate':allAD&&contact&&front.length>=2?'dusk':'tri';
  if(nominal==='tri'&&contact&&melee.length>=3&&setup.length>=2&&repeatEdge(opponent))nominal='kraken';
- if(difficult(opponent)&&gold<=0&&!on('stick')&&!on('gap')&&!on('kite'))nominal='tri';
+ if((soloLead||difficult(opponent))&&gold<=0&&!on('stick')&&!on('gap')&&!on('kite'))nominal='tri';
  if(foes.length<3&&!s.flags.some(on))nominal='tri';
  const first=done[0]||s.force||component||nominal;
  const path=owned.slice(),picks=(...keys)=>keys.flat().filter(Boolean).find(k=>legal(path,k)),take=(...keys)=>{const x=picks(...keys);if(x)path.push(x)};
@@ -171,8 +172,8 @@ export function plan(s){
  if(!done.length)take(first);
  if(!path.some(k=>bootKeys.includes(k)))take(boot);
  const core=first==='kraken'&&!on('mr')?'dusk':first==='dusk'&&!on('mr')&&long?'rift':first==='shojin'?'tri':'shojin';
- const prim=magicHit?mr:mag<=.33&&isCrit?'rand':on('burst')&&mixed?'sterak':on('peel')&&mixed||alone&&gold<0?'jak':'dd';
- if(path.length===2)take(crisis&&carry&&carry.dmg==='p'&&isCrit?'rand':crisis&&magicHit?mr:crisis&&burst&&mag<=.38?'dd':crisis&&burst?'sterak':on('heal')&&healing?anti:core,core,'shojin','dd','jak');
+ const prim=magicHit?mr:mag<=.33&&isCrit?'rand':on('burst')&&mixed?'sterak':(on('peel')||soloLead)&&mixed||alone&&gold<0?'jak':'dd';
+ if(path.length===2)take(crisis&&carry&&carry.dmg==='p'&&isCrit?'rand':crisis&&magicHit?mr:crisis&&burst&&mag<=.38?'dd':crisis&&burst?'sterak':soloLead&&isCrit&&mag<.42?'rand':on('heal')&&healing?anti:core,core,'shojin','dd','jak');
  if(path.length===3)take(on('heal')&&anti,crisis&&protection[0],!crisis&&!path.includes(core)&&core,on('area')&&long&&gold>0?'titan':null,prim,protection,core,'shojin','dd','jak');
  const late=[anti,magicHit&&mr,mag>.78&&'force',mag<.55&&isCrit&&'rand',!crisis&&core,on('area')&&'titan',allAD&&front.length>1&&'cleaver',on('duel')&&'dd',on('safe')&&gold>0&&'ga',mixed&&'jak',long&&protectedBy.length&&mag>.33&&'vis',mag<.73&&'dd','sterak',protection,'shojin','jak','dd','titan','ga','force','vis','kaenic','rand'];
  while(path.length<6){const key=picks(late.flat());if(!key)throw Error('No legal completion');path.push(key)}
@@ -202,6 +203,6 @@ export function plan(s){
  ga:'Protect a lead when allies can hold your revival spot. A deep solo R makes a second death likely.'
  };
  const warning=healing?'Healing check · '+(attacker?'Bramble Vest works if the healing attacker hits you. ':'Use Executioner’s Calling on the healing target. ')+'Skip a second anti-heal purchase if an ally covers it.':threat?a.summary+'Keep the other champions’ control in mind.':null;
- return {a,owned,done,path,boot,first,nominal,component,next:path[owned.length]||'',notes,warning,total:path.reduce((z,k)=>z+ITEMS[k][1],0),alt:firstKeys.filter(k=>k!==first),short:{tri:'Health and Spellblade',kraken:'Repeated attacks',plate:'Speed after R',dusk:'Hybrid on-hit damage',shojin:'Repeated spells'},...load};
+ return {a,soloLead,owned,done,path,boot,first,nominal,component,next:path[owned.length]||'',notes,warning,total:path.reduce((z,k)=>z+ITEMS[k][1],0),alt:firstKeys.filter(k=>k!==first),short:{tri:'Health and Spellblade',kraken:'Repeated attacks',plate:'Speed after R',dusk:'Hybrid on-hit damage',shojin:'Repeated spells'},...load};
 }
 
