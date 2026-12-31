@@ -20,6 +20,8 @@ Use **Compare games** to select a rank group, or choose a shared first item for 
 
 After you buy Rylai’s, select **In game → Landing autos** if you can keep attacking between spells. Dusk and Dawn can move ahead of Riftmaker when you have no urgent defensive or sustain needs. Use **Long fights** if you need sustain. In 43 pairs with comparable game states, Dusk buyers won 26 games and Riftmaker buyers won 23. The paired result remains uncertain. Ordinary builds and spell, pet and rune defaults are unchanged.
 
+After Rylai’s, the Liandry’s comparison covers 161 purchases against 435 Riftmaker purchases across 468 peer players. The adjusted lead was 1.0 percentage point (95% interval −7.1 to +8.9). For this check, overlap weighting balances draft, region, rank band, the six-minute gold gaps and conditions at both purchases. Use actual enemy HP and the need for sustain to decide.
+
 The 26.24 comparison notes draw on the peer study, with one vote per player. For the second item, each player appeared in at most one pair. The matching used the same region and rank band, purchases within two minutes, jungle levels within one, team gaps within 1,500g and jungle gaps within 600g. Only aggregate results are published. Earlier purchase timing and winning a game do not establish causation.
 
 In game, choose a component you already own before your first legendary. The three choices each contribute 900 gold toward their own recipe. A shared piece leaves the choice open. The planner follows the selected recipe in an ordinary game, defers to direct fight adjustments and clears the component after a legendary is recorded. The choice never affects the draft or the rune page.

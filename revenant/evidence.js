@@ -71,12 +71,14 @@ export function sameSlot(s,p,k,alt){
 }
 // Aggregate peer checks only. Keep report text separate from plan scoring and from OneTricks.
 const pairedResult='Dusk buyers were often ahead. In 43 pairs matched on region, rank band, time, level and gold, Dusk won 26 games and Riftmaker won 23. The difference is uncertain.';
+const burnResult='Across 596 peer games after Rylai’s, Liandry’s led Riftmaker by about one point after accounting for the draft, timing, levels and gold. Either item could be better.';
 const openerResult='Rylai’s finished 69 seconds earlier at the median. Dusk’s win rate was close to Rylai’s after accounting for the draft, time and gold.';
 export function purchaseReason(p,k,o){
  const path=p.path.filter(x=>!bootKeys.includes(x));
  const pair=[k,o].sort().join('/');
  if(path[0]===k&&pair==='dusk/ryl'&&!p.done.length)return openerResult;
  if(path[0]==='ryl'&&path[1]===k&&pair==='dusk/rift')return pairedResult;
+ if(path[0]==='ryl'&&path[1]===k&&pair==='liand/rift')return burnResult;
  if(bootKeys.includes(k)&&pair.includes('swift')&&['merc','steel'].includes(k==='swift'?o:k))
   return 'Swiftness buyers were often in a better position already. Look for slows that actually cost you a hit. Roots and stuns call for a different response.';
  return '';
@@ -104,6 +106,8 @@ export function studyPanel(i,k,o,axis='team',scope='all'){
  const pair=[k,o].sort().join('/');
  const tip=scope==='ryl'&&i===1&&pair==='dusk/rift'
   ?'Use Dusk if you can keep attacking after spells. Keep Riftmaker for sustain. '+pairedResult
+  :scope==='ryl'&&i===1&&pair==='liand/rift'
+  ?'Take Liandry’s if you keep hitting high-health targets. Choose Riftmaker if you need healing to survive the trade. '+burnResult
   :i===0&&pair==='dusk/ryl'&&scope==='all'?openerResult
   :i===0&&pair==='dusk/ryl'&&scope==='lower'?'The earlier Dusk lead did not repeat in the newest group. Check whether you can stay close enough to attack before committing to it.'
   :i===0&&pair==='dusk/ryl'&&scope==='emerald'?'Neither opener has a clear advantage in this rank group. Choose the slow for control or Dusk for repeated attacks.'
@@ -124,7 +128,7 @@ export function studyPanel(i,k,o,axis='team',scope='all'){
   <details><summary>How the comparison works</summary>
   <p>Ranked solo/duo in NA, EU West, Korea and Taiwan through Dec 30, 2026. We use the last reading before the item. Boots are separate. Sample totals include every item in this slot. Each rate and median gap gives every player equal weight within the group.</p>
   <p>Ranks are recorded at collection. All ranks includes unranked or unknown records. An “After” group covers all ranks with the same first legendary. The third slot can include different second items. Changing the group only affects this view.</p>
-  <p>Team gold predicted results more accurately than jungle gold at first completion in a separate test of 509 games from 364 new players. Matched pairs and timing comparisons use the wider peer study and exclude the planner owner. A pair uses two different players, each matched once. These results cannot establish an item’s effect on wins. Rates never set build priority.</p></details>`;
+  <p>Team gold predicted results more accurately than jungle gold at first completion in a separate test of 509 games from 364 new players. Adjusted comparisons, matched pairs and timing checks use the wider peer study and exclude the planner owner. A pair uses two different players, each matched once. These results cannot establish an item’s effect on wins. Rates never set build priority.</p></details>`;
 }
 
 function stateBlock(k,q,lead){

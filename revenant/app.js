@@ -12,7 +12,7 @@ import {gameView} from './gameView.js';
 import {fightAdvice,alternatives,signs,name as shortName} from './fightAdvice.js';
 import {paths,getPath,changePath} from './paths.js';
 import {enemyPick,pathHelp,pathInsights} from './pathView.js';
-import {evidenceSummary,explore,sameSlot,purchaseReason} from './evidence.js?v=10';
+import {evidenceSummary,explore,sameSlot,purchaseReason} from './evidence.js?v=11';
 import {defenseSummary,defenseDialog} from './defenseView.js';
 import {lesson,comparison,test,studyKeys} from './learn.js';
 import {itemImg,itemEffect,itemGuide,installItemTips,focusSelection} from './itemGuide.js';

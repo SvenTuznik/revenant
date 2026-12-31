@@ -257,3 +257,10 @@ assert.equal(purchaseReason({path:['dusk','merc','rift'],done:[]},'rift','dusk')
 assert.match(purchaseReason(confirmedPlan,'steel','swift'),/slows/);
 assert.equal(purchaseReason(confirmedPlan,'merc','steel'),'');
 console.log('Purchase order, paired evidence and Seal timing checks passed.');
+
+assert.match(studyPanel(1,'rift','liand','team','ryl'),/596 peer games/);
+assert.match(studyPanel(1,'liand','rift','jungle','ryl'),/596 peer games/);
+assert.doesNotMatch(studyPanel(1,'rift','liand'),/596 peer games/);
+assert.doesNotMatch(studyPanel(2,'rift','liand','team','ryl'),/596 peer games/);
+assert.match(purchaseReason({path:['ryl','merc','liand'],done:['ryl']},'liand','rift'),/596 peer games/);
+assert.equal(purchaseReason({path:['ryl','steel','dusk','liand'],done:['ryl']},'liand','rift'),'');
