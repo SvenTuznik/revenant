@@ -1,7 +1,8 @@
 import {plan,basePlan,ITEMS} from './engine.js';
 import {profileFor} from './opponents.js';
 import {battlePlan} from './strategy.js';
-import {matchups} from './benchmarks.js';
+import {matchups} from './benchmarks.js?v=12';
+import {clearRead,enemyRead,earlyTip,allyRead} from './publicView.js?v=12';
 import {interval} from './cohort.js';
 const title=k=>ITEMS[k][0];
 const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+label+'</a>';
@@ -58,9 +59,10 @@ function realmView(s,t,portrait){
 }
 function sample(s){
  const id=s.draft[6],slug=id==='MonkeyKing'?'wukong':id?.toLowerCase(),r=matchups[slug];
- if(!r)return 'This opposing jungler has no matchup row in the saved sample. The draft read uses champion tools.';
+ if(!r)return 'This opposing jungler has no item row in the saved sample. The draft read uses champion tools.'+enemyRead(slug);
+ if(r.total<20)return 'Only '+r.total+' games in this pairing. The sample is too small to show a rate.'+enemyRead(slug);
  const [lo,hi]=interval(r.wr,r.total);
- return 'Mordekaiser jungle won '+r.wr.toFixed(1)+'% of '+r.total.toLocaleString('en-US')+' games in this jungle pairing. Approximate 95% range '+lo.toFixed(1)+'–'+hi.toFixed(1)+'%. This pools every other lane and build. '+link('https://lolalytics.com/lol/mordekaiser/vs/'+slug+'/build/?lane=jungle&tier=all&vslane=jungle','Lolalytics · all ranks');
+ return 'Mordekaiser jungle won '+r.wr.toFixed(1)+'% of '+r.total.toLocaleString('en-US')+' games in this jungle pairing. Approximate 95% range '+lo.toFixed(1)+'–'+hi.toFixed(1)+'%. This pools every other lane and build. '+link('https://lolalytics.com/lol/mordekaiser/vs/'+slug+'/build/?lane=jungle&tier=all&vslane=jungle','Lolalytics · all ranks')+enemyRead(slug);
 }
 export function teamView(s,p,button,portrait,itemImg){
  const t=p.teams,{us,them,edge,early,mid,lateEdge:late}=t;
@@ -77,12 +79,13 @@ export function teamView(s,p,button,portrait,itemImg){
  const mode=s.phase==='live'?'<p class="paceLive">The comparison assumes equal gold. '+p.a.summary+(p.a.gold<0?'You are behind. Take a smaller fight or trade sides.':p.a.gold>0?'Convert your lead into vision and objectives.':'The item order below also uses your live settings.')+'</p>':'';
  return top+'<div class="verdict '+color(edge)+'"><b>'+summary+'</b><p>'+a.urgency+'</p></div>'+mode+faces+
  '<div class="teamKeys"><div><b>Your win condition</b><p>'+a.plan+'</p></div><div><b>What can go wrong</b><p>'+a.danger+'</p></div></div>'+
- '<h3 class="windowTitle">When to fight</h3><div class="stages">'+stage('Early','First clears',early,lead,a.opening)+stage('Mid','Level 6 onward',mid,team,a.middle)+stage('Late','Several items',late,clock,a.finish)+'</div>'+
+ '<h3 class="windowTitle">When to fight</h3><div class="stages">'+stage('Early','First clears',early,lead+earlyTip(s.draft[6]),a.opening)+stage('Mid','Level 6 onward',mid,team,a.middle)+stage('Late','Several items',late,clock,a.finish)+'</div>'+
+ clearRead()+
  '<div class="teamImpact">'+influence(s,button,itemImg)+'</div>'+
  realmView(s,t,portrait)+
  '<div class="recover"><b>If you fall behind</b><p>'+a.recovery+'</p></div>'+
  '<details class="teamSources"><summary>Compare both teams’ tools</summary><table><thead><tr><th>Your team</th><th>Strength</th><th>Enemies</th></tr></thead><tbody>'+compare+'</tbody></table><small>Up to three examples per row. A dash means no clear specialist.</small></details>'+
- '<details class="teamSources"><summary>Match data and reasoning</summary><p>'+sample(s)+'</p><p><b>Longer games</b> · '+who(us.long,'No clear trend')+' vs '+who(them.long,'no clear trend')+'.</p><p><b>Shorter games</b> · '+who(us.short,'No clear trend')+' vs '+who(them.short,'no clear trend')+'.</p>'+
+ '<details class="teamSources"><summary>Match data and reasoning</summary><p>'+sample(s)+'</p>'+allyRead(s.draft)+'<p><b>Longer games</b> · '+who(us.long,'No clear trend')+' vs '+who(them.long,'no clear trend')+'.</p><p><b>Shorter games</b> · '+who(us.short,'No clear trend')+' vs '+who(them.short,'no clear trend')+'.</p>'+
  '<p>Patch 26.24 · The draft read weighs engage, follow-up, range, protection and carry scaling. The early read uses kit pressure. The timing labels and 4v4 examples are coaching judgments about champion abilities. Both assume even gold.</p>'+
  '<p>'+link('https://winrate.lol/en/scaling','Winrate.lol')+' estimates change per ten minutes in Emerald+. '+link('https://metabot.gg/en/league/champions/late-game-win-rate','MetaBot')+' splits ranked games near 29 minutes. A small late-game adjustment applies only when the direction agrees and both measures reach 1.25 percentage points in magnitude. We require 500 games in the first source and skip off-role picks and custom paths. Stronger signals require 2.5 and 3 points respectively.</p>'+
  '<p>The datasets may overlap. Game length depends on who was winning. A good record in short games cannot tell us who wins lane or whether delaying a match helps. The planner never adds champion win rates together.</p>'+

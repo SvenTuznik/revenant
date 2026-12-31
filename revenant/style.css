@@ -875,3 +875,14 @@ body.inGame .heroContent{padding:15px 0 38px;min-height:0;display:flex;align-ite
  .byPosition th:first-child{width:23%}
  .byPosition small{font-size:.75rem}
 }
+
+/* Raw public percentages and counts share one row, including on narrow screens. */
+.publicRows{margin:10px 0}
+.publicRows.byPosition th:first-child{width:38%}
+.publicRows td,.publicRows th{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.publicRows.byPosition tbody tr:first-child{background:transparent}
+.publicRows.byPosition tbody tr:nth-child(even){background:#142325}
+@media(max-width:480px){
+ .publicRows.byPosition th:first-child{width:40%}
+ .publicRows.byPosition td{line-height:1.5}
+}

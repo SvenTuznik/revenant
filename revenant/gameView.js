@@ -1,3 +1,4 @@
+import {sealRead} from './publicView.js?v=12';
 import {ITEMS,flags,components,costToFinish,buildToward} from './engine.js';
 import {paths,getPath} from './paths.js';
 import {itemImg} from './itemGuide.js';
@@ -55,7 +56,7 @@ export function gameView(s,p,focus,{button,chips,portrait,selects,nam},expanded)
  const credit=part?`<p class="partNote">${finish?'Price assumes only '+part.label+' held. '+part.tip:
    'With '+part.label+', '+title(p.component)+' needs '+costToFinish(p,p.component).toLocaleString('en-US')+'g. '+(p.trial||s.force?'Previewing a different opener.':'Your fight settings take priority.')}</p>`:'';
  const seal=s.gold>0&&p.done.length<2&&!p.a.priority&&!['burst','peel','cc','gap','kite','slow','crit','auto','mr','heal'].some(p.a.on)?
-  '<details class="buyReason sealHint"><summary>Ahead with 350g spare? Dark Seal</summary><p>Buy your core part first. Use a free slot and 350g left over only if you can protect stacks. '+(p.done.length?'Your first item is complete. Check that Seal leaves enough for your next component.':'Before item one, Seal buyers finished it about 31 seconds later on the first back or 40 seconds later on the second. Both estimates are uncertain.')+' Consider Mejai’s at 10 stacks if you can protect them. The upgrade costs 1,150g and gives 10% move speed at 10+ stacks. A death costs 10 stacks. This optional buy is outside the six-item plan.</p></details>':'';
+  '<details class="buyReason sealHint"><summary>Ahead with 350g spare? Dark Seal</summary><p>Buy your core part first. Use a free slot and 350g left over only if you can protect stacks. '+(p.done.length?'Your first item is complete. Check that Seal leaves enough for your next component.':'Before item one, Seal buyers finished it about 31 seconds later on the first back or 40 seconds later on the second. Both estimates are uncertain.')+' '+sealRead()+'Consider Mejai’s at 10 stacks if you can protect them. The upgrade costs 1,150g and gives 10% move speed at 10+ stacks. A death costs 10 stacks. This optional buy is outside the six-item plan.</p></details>':'';
 
  const shop=next?`<div class="row buyNow">
   <button class="quickinfo" data-action="iteminfo" data-value="${next}">${itemImg(next,44)}<span><small>${p.trial||s.force?'Preview':'Next buy'} · ${p.component===next?costToFinish(p,next).toLocaleString('en-US')+'g left':price(next)}</small><b>${title(next)}</b></span></button>

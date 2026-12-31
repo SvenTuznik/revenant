@@ -12,6 +12,16 @@ Choose **Sion & Cho’Gath** and inspect Liandry’s Torment. Both champions gai
 
 Standard and Personalized share the same recommendations. Personalized changes the comparisons you see. No personal win rate or item preference feeds the ranking.
 
+## Public comparisons · 31 December 2026
+
+**Match evidence → Explore data → Item results** lets you select all ranks or Emerald+. For items two to five, you can also filter by the first legendary. Only that first purchase is fixed. Opponent tables have a separate all-rank sample and pool all openers. Changing filters leaves the build unchanged. **Compare items** follows the planned first purchase. **Why these picks?** includes spells, starting pets and individual secondary runes.
+
+**Team matchup** shows early gold advice where MetaBot has at least 75 Emerald+ jungle games with a Mordekaiser deficit averaging 250g or more at 15 minutes. This screen identified 15 of 29 eligible opponents. In 1,379 peer timelines with a 15-minute frame against those 29, the flagged group had a 274g worse relative position (95% player bootstrap interval 130–416g worse). The rule prompts a scoreboard check. It never rates an enemy or changes the draft score.
+
+The public database in **benchmarks.js** and **publicData.js** contains grouped results only. The general Lolalytics view covers 82,094 games. The eight opener-specific views, 76 opponent tables, OP.GG item sets, MetaBot route and matchup summaries, METAsrc teammate rows and two-patch Winrate.gg comparison may overlap. Each uses its own denominator. Do not sum the samples. Use the source URLs, patch, filters and row definitions in publicData.js to reproduce the views. Pages can change independently.
+
+After Rylai’s, the general bonus for landing attacks now respects the checks for a second legendary, including enemy control and healing. Confirmed repeated attacks can still favor Dusk. Raw win rates never set item scores.
+
 ## Patch 26.24 study update · 30 December
 
 Open **Match evidence → Before purchase** to compare the position at slots one to three. This update covers 2,184 eligible games from 1,523 players across four regions. Revenant uses the latest frame before item completion. Each player has equal total weight within each row. Groups below 10 players are hidden, and rates require at least 25 players. The checked-in study.js contains aggregates only. OneTricks and local imports stay separate.

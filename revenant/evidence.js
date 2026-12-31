@@ -1,7 +1,8 @@
 import {study} from './study.js?v=10';
 import {ITEMS,bootKeys} from './engine.js';
 import {CHAMPS} from './champions.js';
-import {worldwide as world,matchups} from './benchmarks.js';
+import {worldwide as world,matchups} from './benchmarks.js?v=12';
+import {itemTable,firstKeys as openers} from './publicView.js?v=12';
 import {specialists} from './specialists.js';
 import {interval,analyze,validate} from './cohort.js';
 import {studyKeys,test,lesson} from './learn.js';
@@ -12,11 +13,10 @@ const ordinal=['First','Second','Third','Fourth','Fifth'];
 const opt=(v,label,value)=>`<option value="${v}" ${v===value?'selected':''}>${label}</option>`;
 const general=i=>world.slots[i===0?0:i+1];
 const link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
-const la=(id='')=>'https://lolalytics.com/lol/mordekaiser/'+(id?'vs/'+id+'/':'')+'build/?lane=jungle&tier=all'+(id?'&vslane=jungle':'');
 const ot='https://www.onetricks.gg/champions/builds/Mordekaiser?role=jungle';
 function alternate(i,k,pref){
  if(pref&&pref!==k&&general(i)[pref])return pref;
- return (i===0?(k==='ryl'?'dusk':'ryl'):Object.keys(general(i)).find(z=>z!==k))||'rift';
+ return (i===0?(k==='ryl'?'dusk':'ryl'):Object.keys(general(i)).find(z=>z!==k&&studyKeys.includes(z)))||'rift';
 }
 export function context(s,p,focus,profile){
  const path=p.path.filter(k=>!bootKeys.includes(k));
@@ -36,21 +36,24 @@ function describe(a,b){
  return Math.max(x[0],y[0])<=Math.min(x[1],y[1])?'The ranges overlap. Choose the effect you can actually use in the next fight.':'The raw records differ. Earlier leads, team compositions and player experience could explain the gap.';
 }
 function micro(k,r){
- return `<div class="microScore">${pic(k)}<div><b>${name(k)}</b><small>${r?fmt(r[0])+' games · '+r[2]+' min':'No published row'}</small></div><strong>${r?pc(r[1]):'—'}</strong></div>`;
+ return `<div class="microScore">${pic(k)}<div><b>${name(k)}</b><small>${r?fmt(r[0])+' games · '+r[2]+' min':'No published row'}</small></div><strong>${r&&r[0]>=20?pc(r[1]):'—'}</strong></div>`;
 }
 export function evidenceSummary(s,p,focus,profile){
  const {item:k,slot:i,alt:o,local,enemy,match}=context(s,p,focus,profile);
- const data=local?match.first:general(i);
+ const first=i>0&&openers.includes(p.done[0])?p.done[0]:'';
+ const data=local?match.first:itemTable(i,'all',first).charts;
+ const other=first==='ryl'&&i===1&&profile.mode==='standard'&&['dusk','rift'].includes(k)?(k==='rift'?'dusk':'rift'):first&&o===first?Object.keys(data).find(x=>x!==k&&studyKeys.includes(x))||o:o;
  return `<div class="row"><h2>Match evidence</h2><button class="plain" data-action="evidence">Explore data</button></div>
- <div class="statSub">${ordinal[i]} legendary · ${local?'vs '+enemy:'All opponents'} · All ranks</div>
+ <div class="statSub">${ordinal[i]} legendary · ${local?'vs '+enemy:first?'After '+name(first):'All opponents'} · All ranks</div>
  <div class="statHead"><span>Games &amp; completion time</span><span>Win rate</span></div>
- ${micro(k,data[k])}${micro(o,data[o])}
- <p class="note">${!data[k]||!data[o]||Math.min(data[k][0],data[o][0])<50?describe(data[k],data[o]):'These are raw results. Check who was ahead before buying.'} Enemy builds are pooled.</p>
+ ${micro(k,data[k])}${micro(other,data[other])}
+ <p class="note">${!data[k]||!data[other]||Math.min(data[k][0],data[other][0])<50?describe(data[k],data[other]):'Check who was ahead before buying. These results include players who already had a lead.'} Enemy builds are pooled.</p>
  <div class="row evfoot"><small>Lolalytics · 26.24</small>${i<=2?'<button class="plain" data-action="beforeBuy">Before purchase</button>':''}</div>
  <button class="caseStudy" data-action="caseStudy">${pic('unend')}<span><b>Unending Despair</b><small>Why ${pc(general(2).unend[1])} can mislead</small></span><b>Study</b></button>`;
 }
 function card(k,r){
  if(!r)return micro(k,null);
+ if(r[0]<20)return micro(k,r);
  const [n,p]=r,[lo,hi]=interval(p,n);
  return `<div class="statRange">${micro(k,r)}<div class="rangeTrack" aria-hidden="true"><i style="left:${lo}%;width:${Math.max(.5,hi-lo)}%"></i><b style="left:${p}%"></b></div>
  <small>Approx. 95% range ${pc(lo)} to ${pc(hi)}${n<50?' · Small sample':''}</small></div>`;
@@ -70,7 +73,7 @@ export function sameSlot(s,p,k,alt){
  return '<div class="sameSlot"><b>'+ordinal[i]+' legendary · '+side+'</b>'+row(k)+row(alt)+'<small>OneTricks sample · Before purchase · '+(live?'Even is within 300 gold of the other jungler. ':'')+msg+' '+hint+'</small><details><summary>Why compare this way?</summary><p>Jalovaara compares estimated win chances before and after an action in similar game states. Our 100-game sample can check gold and purchase order. It cannot establish how much an item changed the outcome. See '+link('https://sal.aalto.fi/publications/pdf-files/theses/mas/tjal24a_public.pdf','the thesis, chapters 4–5')+'.</p></details></div>';
 }
 // Aggregate peer checks only. Keep report text separate from plan scoring and from OneTricks.
-const pairedResult='Dusk buyers were often ahead. In 43 pairs matched on region, rank band, time, level and gold, Dusk won 26 games and Riftmaker won 23. The difference is uncertain.';
+const pairedResult='Dusk and Riftmaker were within one percentage point after Rylai’s in both public rank groups. In the peer study, Dusk buyers were often ahead. In 43 pairs matched on region, rank band, time, level and gold, Dusk won 26 games and Riftmaker won 23. The difference is uncertain.';
 const burnResult='Across 596 peer games after Rylai’s, Liandry’s led Riftmaker by about one point after accounting for the draft, timing, levels and gold. Either item could be better.';
 const openerResult='Rylai’s finished 69 seconds earlier at the median. Dusk’s win rate was close to Rylai’s after accounting for the draft, time and gold.';
 export function purchaseReason(p,k,o){
@@ -88,7 +91,7 @@ const scopeLabel=(key)=>({
  all:'All ranks',emerald:'Emerald+',lower:'Iron to Platinum',
  ryl:'After Rylai’s',dusk:'After Dusk and Dawn',liand:'After Liandry’s',rift:'After Riftmaker'
 })[key];
-const openers=['ryl','dusk','liand','rift'];
+
 export function studyPanel(i,k,o,axis='team',scope='all'){
  const base=study[i],groups=base.groups;
  if(!Object.hasOwn(groups,scope))scope='all';
@@ -119,6 +122,7 @@ export function studyPanel(i,k,o,axis='team',scope='all'){
   ${['all',...Object.keys(groups)].map(x=>opt(x,scopeLabel(x),scope)).join('')}
   </select></span></label>
   <div class="segment wide" role="group" aria-label="Gold comparison"><button class="chip" id="byTeam" aria-pressed="${team}">Team gold</button><button class="chip" id="byJungle" aria-pressed="${!team}">Jungle gold</button></div></div>
+  <small>This study uses one filter at a time. An opener includes all ranks. Each rank includes all openers.</small>
   <h3>Before the ${ordinal[i].toLowerCase()} legendary</h3>
   <div class="evItem byPosition"><table aria-label="Win rates by ${axis} gold, ${scopeLabel(scope)}"><thead><tr><th scope="col">Position</th>${heading(k)}${heading(o)}</tr></thead>
   <tbody>${names.map((label,n)=>`<tr><th scope="row">${label}</th>${cell(k,n)}${cell(o,n)}</tr>`).join('')}
@@ -165,19 +169,28 @@ export function explore(open,s,p,focus,profile,action){
   if(profile.mode==='standard'&&first==='dusk'&&(k==='rift'||k==='ryl'))o=k==='rift'?'ryl':'rift';
   filterBy(first);
  }
- if(before)fromBuild();
- if(action==='caseStudy'){k='unend';o='zhon';i=2;local=false}
+ let rank='all',first=i>0&&openers.includes(p.done[0])?p.done[0]:'';
+ if(before&&i===2&&first)filterBy(first);
+ if(i===1&&first)fromBuild();
+ if(action==='caseStudy'){k='unend';o='zhon';i=2;local=false;first='';scope='all'}
  function field(){
-  const matchup=local&&i===0&&c.match,charts=matchup?c.match.first:general(i);
+  const matchup=local&&c.match;
+  const {charts,total,url}=itemTable(i,rank,first,matchup?c.slug:'');
   const example=i===2&&(k==='unend'||o==='unend');
-  const shift=general(0)[o]&&general(i||2)[o]?`<p class="evidNote"><b>Why the slot matters</b> Across opponents, ${name(o)} shows ${pc(general(0)[o][1])} first and ${pc(general(i||2)[o][1])} as the ${ordinal[i||2].toLowerCase()} item. Games that reach that point are a different sample.</p>`:'';
-  return `<div class="row evNav"><span>${fmt(matchup?c.match.total:world.total)} games · Ranked solo/duo · 26.24</span>${i===0&&c.match?'<button class="plain" id="toggleOpponent">'+(matchup?'All opponents':'Only vs '+c.enemy)+'</button>':''}</div>
-  <h3>${ordinal[i]} legendary ${matchup?'vs '+c.enemy:'across opponents'}</h3>
-  <small>Includes all enemy builds. Your selections change the coaching below.</small>
+  const shift=!matchup&&rank==='all'&&!first&&general(0)[o]&&general(i||2)[o]?`<p class="evidNote"><b>Why the slot matters</b> Across opponents, ${name(o)} shows ${pc(general(0)[o][1])} first and ${pc(general(i||2)[o][1])} as the ${ordinal[i||2].toLowerCase()} item. Games that reach that point are a different sample.</p>`:'';
+  const exampleRow=charts.unend;
+  const unending=exampleRow?.[0]>=20?'Unending Despair shows '+pc(exampleRow[1])+' in '+fmt(exampleRow[0])+' third-item games. ':'';
+  const explanation=first&&i>2?'Only the first item is fixed. Intervening items vary. ':first&&i===2?'The second item can vary. ':'';
+  return `<div class="studyControls">
+  <label>Rank<span class="selectframe"><select id="evRank">${opt('all','All ranks',rank)}${opt('emerald','Emerald+',rank)}</select></span></label>
+  ${i>0?'<label>Opened with<span class="selectframe"><select id="evFirst">'+opt('','Any first item',first)+openers.map(x=>opt(x,name(x),first)).join('')+'</select></span></label>':''}</div>
+  <div class="row evNav"><span>${fmt(total)} games · Ranked solo/duo · 26.24</span>${c.match?'<button class="plain" id="toggleOpponent">'+(matchup?'All opponents':'Only vs '+c.enemy)+'</button>':''}</div>
+  <h3>${ordinal[i]} legendary ${matchup?'vs '+c.enemy:first?'after '+name(first):'across opponents'}</h3>
+  <small>${explanation}${matchup?'All ranks and openers. Changing either shows all opponents.':c.match?'Opponent filters use all ranks and all openers.':'Includes all enemy builds.'}</small>
   <div class="evItem">${card(k,charts[k])}${card(o,charts[o])}</div>
-  <p class="evidNote">${describe(charts[k],charts[o])}</p>
-  ${example?`<div class="takeaway"><b>Check who bought it</b><p>Unending Despair won 120 of 188 third-item games. In a separate OneTricks sample, one player made all three purchases in this slot. That player was ahead by 1,880 and 3,023 gold in the wins and behind by 289 in the loss.</p><small>These three games cannot tell us which item would have won. Review your last fight. Did several enemies stay close long enough for two pulses?</small></div>`:shift}
-  <details><summary>Source and uncertainty</summary><p>${link(la(matchup?c.slug:''),'Lolalytics')} · Global, all ranks, Mordekaiser jungle. Snapshot from Dec 24, 2026. Pages refresh independently. Only leading rows are available. Counts reflect games that completed the item in this slot, excluding boots. Times are reported purchase minutes.</p><p>Approximate 95% Wilson intervals on a 0–100% scale reflect sampling noise only. Players may repeat, and games can differ in gold, matchup and team composition.</p></details>`;
+  <p class="evidNote">${describe(charts[k],charts[o])} ${[charts[k],charts[o]].some(v=>v&&v[0]<20)?'Rates below 20 games are hidden.':''}</p>
+  ${example?`<div class="takeaway"><b>Check who bought it</b><p>${unending}In a separate OneTricks sample, one player made all three purchases in this slot. That player was ahead by 1,880 and 3,023 gold in the wins and behind by 289 in the loss.</p><small>These three games cannot tell us which item would have won. Did several enemies stay close long enough for two pulses?</small></div>`:shift}
+  <details><summary>Source and uncertainty</summary><p>${link(url,'Lolalytics')} · Global, ${scopeLabel(rank)}, Mordekaiser jungle. Dec 30–31, 2026. Each page refreshes independently. Counts above the chart include the whole group. Rows show completed purchases in this slot, excluding boots. A missing row means the source did not list that item.</p><p>Approximate 95% Wilson intervals reflect sampling noise only. Players may repeat. Gold, enemies and fight length vary. Emerald+ overlaps all ranks.</p></details>`;
  }
  function timelines(){
   return `<div class="studySources"><button class="plain" id="useStudy" aria-pressed="${primary}">Revenant study</button>
@@ -202,7 +215,10 @@ export function explore(open,s,p,focus,profile,action){
  }
  const $=id=>document.getElementById(id);
  function draw(){
-  const allowed=studyKeys.filter(key=>!before||!primary||key!==scope);
+  const blocked=before?(primary?scope:''):first;
+  const allowed=studyKeys.filter(key=>key!==blocked);
+  if(!allowed.includes(k))k=Object.keys(itemTable(i,rank,first).charts).find(x=>allowed.includes(x)&&x!==o)||allowed.find(x=>x!==o);
+  if(!allowed.includes(o)||k===o)o=Object.keys(itemTable(i,rank,first).charts).find(x=>allowed.includes(x)&&x!==k)||allowed.find(x=>x!==k);
   $('studyBody').innerHTML=`<div class="segment viewOptions"><button class="chip" id="fieldView" aria-pressed="${!before}">Item results</button><button class="chip" id="preView" aria-pressed="${before}">Before purchase</button></div>
   ${i>2?'<small>Before purchase covers slots 1–3. Opening it will show slot 3.</small>':''}
   <div class="evSelect"><label>Item number<span class="selectframe"><select id="evSlot">${ordinal.slice(0,before?3:5).map((t,n)=>opt(n,t,i)).join('')}</select></span></label>
@@ -212,7 +228,9 @@ export function explore(open,s,p,focus,profile,action){
   <div class="takeaway"><b>In this draft · ${name(k)}</b><p>${lesson(p,k)}</p><small>${test[k]}</small><b class="otherItem">${name(o)}</b><p>${lesson(p,o)}</p></div>
   ${readme}<div class="row modalfoot"><small>Comparing leaves the build unchanged.</small><button class="primaryBtn" data-action="close">Done</button></div>`;
   const bind=(id,fn,event='onclick')=>{const b=$(id);if(b)b[event]=()=>{fn(b.value);draw();$(id)?.focus({preventScroll:true})}};
-  bind('toggleOpponent',()=>local=!local);
+  bind('toggleOpponent',()=>{local=!local;if(local){rank='all';first=''}});
+  bind('evRank',v=>{rank=v;local=false},'onchange');
+  bind('evFirst',v=>{first=v;local=false},'onchange');
   bind('useStudy',()=>{custom=false;primary=true;filterBy(scope)});
   bind('usePro',()=>{primary=false;custom=false});
   bind('useImport',()=>{primary=false;custom=true});
@@ -221,8 +239,8 @@ export function explore(open,s,p,focus,profile,action){
   bind('byJungle',()=>axis='jungle');
   bind('anchor',()=>early=!early);
   bind('fieldView',()=>before=false);
-  bind('preView',()=>{before=true;i=Math.min(2,i);if(primary)filterBy(scope)});
-  bind('evSlot',v=>{i=+v;early=false;if(i===0&&openers.includes(scope))scope='all';if(before&&primary)filterBy(scope)},'onchange');
+  bind('preView',()=>{if(before)return;before=true;i=Math.min(2,i);if(primary)filterBy(first||rank)});
+  bind('evSlot',v=>{i=+v;early=false;if(!i)first='';if(i===0&&openers.includes(scope))scope='all';if(before&&primary)filterBy(scope)},'onchange');
   bind('evA',v=>{if(v===o)o=k;k=v},'onchange');bind('evB',v=>o=v,'onchange');
   $('loadEvidence').onchange=async e=>{
    const file=e.target.files[0];if(!file)return;

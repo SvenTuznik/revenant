@@ -264,3 +264,69 @@ assert.doesNotMatch(studyPanel(1,'rift','liand'),/596 peer games/);
 assert.doesNotMatch(studyPanel(2,'rift','liand','team','ryl'),/596 peer games/);
 assert.match(purchaseReason({path:['ryl','merc','liand'],done:['ryl']},'liand','rift'),/596 peer games/);
 assert.equal(purchaseReason({path:['ryl','steel','dusk','liand'],done:['ryl']},'liand','rift'),'');
+
+import {worldwide as publicAll,matchups as enemyItems} from './benchmarks.js?v=12';
+import {emerald as publicHigh,after as pathsByFirst,early as lanesAt15,partners} from './publicData.js?v=12';
+import {setupRead,earlyTip,allyRead,enemyRead,buildRead,itemTable,clearRead} from './publicView.js?v=12';
+import {trees as runeChoices} from './engine.js';
+import {explore as research} from './evidence.js';
+for(const [k,byRank] of Object.entries(pathsByFirst)){
+ for(const [rank,t] of Object.entries(byRank)){
+  assert.equal(t.slots[0][k][0],t.total);
+  for(let i=1;i<=4;i++){
+   const group=itemTable(i,rank,k);
+   assert(!group.charts[k]);assert(group.url.includes('item=1_'));
+   assert.equal(group.total,t.total);
+  }
+ }
+}
+for(const table of [publicAll,publicHigh,...Object.values(pathsByFirst).flatMap(Object.values)]){
+ const sum=rows=>Object.values(rows).reduce((n,r)=>n+r[0],0);
+ assert(sum(table.pets)<=table.total&&sum(table.spells)<=table.total);
+ for(const row of table.slots)assert(sum(row)<=table.total);
+}
+assert.equal(itemTable(1,'all','ryl').charts.dusk[0],3218);
+assert.equal(itemTable(1,'emerald','ryl').charts.rift[0],2311);
+assert.equal(itemTable(0,'emerald','ryl').total,13204);
+assert.equal(Object.values(lanesAt15).reduce((s,x)=>s+x[0],0),4812);
+assert.equal(Object.keys(lanesAt15).length,53);
+assert.equal(Object.keys(enemyItems).length,76);
+for(const [slug,m] of Object.entries(enemyItems)){
+ assert.equal(m.later.length,4);
+ for(let i=0;i<5;i++)assert.equal(itemTable(i,'all','',slug).total,m.total);
+}
+assert.match(earlyTip('LeeSin'),/trailed by 468g/);
+assert.equal(earlyTip('Taliyah'),'');
+assert.match(enemyRead('leesin'),/\+4\.8 CS/);
+assert.match(clearRead(),/923 of 1,898/);
+assert.match(allyRead([null,null,'Yasuo']),/9.2K/);
+assert.equal(allyRead(['Yasuo']),'');
+assert.equal(Object.keys(partners).length,24);
+assert.match(buildRead(confirmedPlan,'dusk','rift'),/3,218.*17,070/s);
+assert.match(buildRead(confirmedPlan,'steel','swift'),/4,955/);
+for(const tree of Object.values(runeChoices))assert.doesNotMatch(setupRead(tree),/undefined|NaN/);
+const controlRisk=plan(sample(0,{owned:['ryl','steel'],flags:['stick']}));
+assert(controlRisk.a.strongCC);assert.notEqual(controlRisk.next,'dusk');
+assert.equal(confirmedPlan.next,'dusk');
+// Exercise the modal using the same callbacks as the live selects.
+const nodes=new Map(),control=id=>{
+ if(!nodes.has(id))nodes.set(id,{focus(){}});
+ return nodes.get(id);
+};
+globalThis.document={getElementById:control};
+try{
+ const view=()=>control('studyBody').innerHTML;
+ const pick=(id,v)=>{if(v!==undefined){control(id).value=v;control(id).onchange()}else control(id).onclick();assert.doesNotMatch(view(),/undefined|NaN/);};
+ research(()=>{},confirmed,confirmedPlan,'dusk',{mode:'standard'},'evidence');
+ assert.match(view(),/3,218.*17,070/s);pick('evRank','emerald');assert.match(view(),/2,311/);
+ pick('preView');assert.match(view(),/43 pairs/);pick('fieldView');assert.match(view(),/2,311/);
+ pick('toggleOpponent');assert.match(view(),/vs Shaco/);
+ for(let i=0;i<5;i++)pick('evSlot',String(i));
+ pick('toggleOpponent');for(const x of Object.keys(pathsByFirst))pick('evFirst',x);
+ pick('evSlot','0');assert.doesNotMatch(view(),/id="evFirst"/);
+ pick('evRank','all');assert.match(view(),/82,094/);
+ pick('evSlot','1');pick('evFirst','ryl');pick('evA','rift');pick('evB','dusk');
+ assert.match(view(),/17,070.*3,218/s);
+}finally{delete globalThis.document}
+console.log('Public rank and opener filters, jungle matchups, allies, setup rows and live purchase checks passed.');
+

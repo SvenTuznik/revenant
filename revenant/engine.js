@@ -310,13 +310,14 @@ function compute(s,useTeam){
  if(followRylai){
   add('dusk',91);
   notes.dusk='Rylai’s keeps them in reach. Attack after each spell for Spellblade. If you stay in range but lose the extended trade, take Riftmaker for sustain.';
- }else if(on('stick')&&contactRead&&!fighter&&!priority&&!health){
-  // A generic on-hit bonus must not undo a specific second-item response.
-  if(!afterRylai||!['heal','hp','cc','mr','crit','auto','brawl','burst','duel'].some(on))add('dusk',88);
+ }else if(!afterRylai&&on('stick')&&contactRead&&!fighter&&!priority&&!health){
+  // Keep the general bonus from bypassing the second-item checks above.
+  add('dusk',88);
  }
  if(afterRylai&&!priority){
-  if(on('brawl'))notes.rift='The slow keeps you close, but you need to survive the trade. Stay in combat for the healing. Use Dusk and Dawn if you can finish the fight with repeated attacks instead.';
-  else if(!on('short')&&!peel&&!kited&&!tooFar&&!health&&!a.heal&&!wantsMR&&!on('cc')){
+  if(strongCC&&on('stick')&&!on('brawl')&&!shortTrade)notes.rift='The slow helps you reach them, but control can interrupt the next attack. Favor sustain in a long trade. Preview Dusk if you can keep attacking through their control.';
+  else if(on('brawl'))notes.rift='The slow keeps you close, but you need to survive the trade. Stay in combat for the healing. Use Dusk and Dawn if you can finish the fight with repeated attacks instead.';
+  else if(!on('short')&&!peel&&!kited&&!tooFar&&!health&&!a.heal&&!wantsMR&&!strongCC&&!crossfire){
    notes.rift='Choose sustain if you stay in range but lose the trade. If Rylai’s lets you attack between spells and you can survive, compare Dusk and Dawn at the same price.';
    if(!followRylai)notes.dusk=on('stick')?'Use the slow to land Spellblade hits after casts. Keep Riftmaker if you need healing to stay in the fight.':'Check your last fight. Only move Dusk and Dawn up if the slow gave you repeated attacks after casting.';
   }
