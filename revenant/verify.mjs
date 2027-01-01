@@ -177,9 +177,9 @@ for(let i=0;i<300;i++){
 }
 console.log(count,'item slots and',swaps,'scenario previews checked.');
 import {costToFinish,components,buildToward} from './engine.js';
-import {studyPanel,purchaseReason} from './evidence.js';
-import {study} from './study.js?v=10';
-assert.deepEqual(study.map(x=>[x.n,x.players]),[[2184,1523],[1981,1401],[1535,1105]]);
+import {studyPanel,purchaseReason,goldComparison} from './evidence.js';
+import {study} from './study.js?v=13';
+assert.deepEqual(study.map(x=>[x.n,x.players]),[[2993,2081],[2721,1912],[2103,1498]]);
 for(const slot of study.flatMap(s=>[s,...Object.values(s.groups)]))for(const item of Object.values(slot.items))for(const rows of Object.values(item)){
  assert.equal(rows.length,4);
  for(const rec of rows)if(rec){
@@ -217,15 +217,15 @@ for(const component in components){
 for(const bad of ['sheen','constructor','__proto__',null,[]])assert.equal(plan(sample(0,{component:bad})).component,'');
 console.log('Component, pricing, evidence, privacy and live override checks passed.');
 // Verify sample filters and preserve denominators in small groups.
-assert.match(studyPanel(0,'ryl','dusk','team','emerald'),/796 games · 556 players/);
-assert.match(studyPanel(0,'ryl','dusk','team','lower'),/1,324 games · 963 players/);
+assert.match(studyPanel(0,'ryl','dusk','team','emerald'),/1,067 games · 715 players/);
+assert.match(studyPanel(0,'ryl','dusk','team','lower'),/1,862 games · 1,362 players/);
 const after=studyPanel(1,'rift','dusk','team','ryl');
-assert.match(after,/830 games · 634 players/);
-assert.match(after,/17 games · 16 players/);
-assert.match(after,/59\.5%/);
+assert.match(after,/1,125 games · 864 players/);
+assert.match(after,/23 games · 22 players/);
+assert.match(after,/56\.2%/);
 assert.equal(study[1].groups.ryl.items.dusk.team[2][2],null);
-assert.match(studyPanel(2,'vis','rift','jungle','dusk'),/459 games · 309 players/);
-assert.match(studyPanel(0,'ryl','dusk','team','not-a-group'),/2,184 games/);
+assert.match(studyPanel(2,'vis','rift','jungle','dusk'),/627 games · 423 players/);
+assert.match(studyPanel(0,'ryl','dusk','team','not-a-group'),/2,993 games/);
 const confirmed=sample(3,{owned:['ryl','steel'],flags:['stick']});
 const confirmedPlan=plan(confirmed);
 assert.equal(confirmedPlan.next,'dusk');
@@ -243,31 +243,31 @@ assert.doesNotMatch(shopHtml(sample(0,{gold:1,flags:['crit']})),/Dark Seal/);
 console.log('First-item groups, rank bands, Dusk follow-up and defensive overrides passed.');
 
 
-assert.match(after,/43 pairs/);
-assert.match(studyPanel(0,'dusk','ryl'),/69 seconds/);
-assert.doesNotMatch(studyPanel(0,'dusk','ryl','team','emerald'),/69 seconds/);
-assert.doesNotMatch(studyPanel(2,'dusk','rift','team','ryl'),/43 pairs/);
-assert.match(shopHtml(sample(0,{gold:1})),/31 seconds.*40 seconds/);
+assert.match(after,/70 pairs/);
+assert.match(studyPanel(0,'dusk','ryl'),/64 seconds/);
+assert.doesNotMatch(studyPanel(0,'dusk','ryl','team','emerald'),/64 seconds/);
+assert.doesNotMatch(studyPanel(2,'dusk','rift','team','ryl'),/70 pairs/);
+assert.match(shopHtml(sample(0,{gold:1})),/31 seconds.*25 seconds/);
 assert.doesNotMatch(shopHtml(sample(0,{gold:1,owned:['ryl']})),/31 seconds/);
 assert.match(shopHtml(sample(0,{gold:1,owned:['ryl']})),/first item is complete/);
-assert.match(purchaseReason(confirmedPlan,'dusk','rift'),/26 games.*23/);
+assert.match(purchaseReason(confirmedPlan,'dusk','rift'),/37 games.*33/);
 assert.equal(purchaseReason(confirmedPlan,'ryl','dusk'),'');
-assert.match(purchaseReason({path:['ryl','merc','rift'],done:[]},'rift','dusk'),/43 pairs/);
+assert.match(purchaseReason({path:['ryl','merc','rift'],done:[]},'rift','dusk'),/70 pairs/);
 assert.equal(purchaseReason({path:['dusk','merc','rift'],done:[]},'rift','dusk'),'');
 assert.match(purchaseReason(confirmedPlan,'steel','swift'),/slows/);
 assert.equal(purchaseReason(confirmedPlan,'merc','steel'),'');
 console.log('Purchase order, paired evidence and Seal timing checks passed.');
 
-assert.match(studyPanel(1,'rift','liand','team','ryl'),/596 peer games/);
-assert.match(studyPanel(1,'liand','rift','jungle','ryl'),/596 peer games/);
-assert.doesNotMatch(studyPanel(1,'rift','liand'),/596 peer games/);
-assert.doesNotMatch(studyPanel(2,'rift','liand','team','ryl'),/596 peer games/);
-assert.match(purchaseReason({path:['ryl','merc','liand'],done:['ryl']},'liand','rift'),/596 peer games/);
+assert.match(studyPanel(1,'rift','liand','team','ryl'),/805 peer games/);
+assert.match(studyPanel(1,'liand','rift','jungle','ryl'),/805 peer games/);
+assert.doesNotMatch(studyPanel(1,'rift','liand'),/805 peer games/);
+assert.doesNotMatch(studyPanel(2,'rift','liand','team','ryl'),/805 peer games/);
+assert.match(purchaseReason({path:['ryl','merc','liand'],done:['ryl']},'liand','rift'),/805 peer games/);
 assert.equal(purchaseReason({path:['ryl','steel','dusk','liand'],done:['ryl']},'liand','rift'),'');
 
 import {worldwide as publicAll,matchups as enemyItems} from './benchmarks.js?v=12';
 import {emerald as publicHigh,after as pathsByFirst,early as lanesAt15,partners} from './publicData.js?v=12';
-import {setupRead,earlyTip,allyRead,enemyRead,buildRead,itemTable,clearRead} from './publicView.js?v=12';
+import {setupRead,earlyTip,allyRead,enemyRead,buildRead,itemTable,clearRead} from './publicView.js?v=13';
 import {trees as runeChoices} from './engine.js';
 import {explore as research} from './evidence.js';
 for(const [k,byRank] of Object.entries(pathsByFirst)){
@@ -298,7 +298,7 @@ for(const [slug,m] of Object.entries(enemyItems)){
 assert.match(earlyTip('LeeSin'),/trailed by 468g/);
 assert.equal(earlyTip('Taliyah'),'');
 assert.match(enemyRead('leesin'),/\+4\.8 CS/);
-assert.match(clearRead(),/923 of 1,898/);
+assert.match(clearRead(),/1,331 of 2,706/);
 assert.match(allyRead([null,null,'Yasuo']),/9.2K/);
 assert.equal(allyRead(['Yasuo']),'');
 assert.equal(Object.keys(partners).length,24);
@@ -319,7 +319,7 @@ try{
  const pick=(id,v)=>{if(v!==undefined){control(id).value=v;control(id).onchange()}else control(id).onclick();assert.doesNotMatch(view(),/undefined|NaN/);};
  research(()=>{},confirmed,confirmedPlan,'dusk',{mode:'standard'},'evidence');
  assert.match(view(),/3,218.*17,070/s);pick('evRank','emerald');assert.match(view(),/2,311/);
- pick('preView');assert.match(view(),/43 pairs/);pick('fieldView');assert.match(view(),/2,311/);
+ pick('preView');assert.match(view(),/70 pairs/);pick('fieldView');assert.match(view(),/2,311/);
  pick('toggleOpponent');assert.match(view(),/vs Shaco/);
  for(let i=0;i<5;i++)pick('evSlot',String(i));
  pick('toggleOpponent');for(const x of Object.keys(pathsByFirst))pick('evFirst',x);
@@ -330,3 +330,18 @@ try{
 }finally{delete globalThis.document}
 console.log('Public rank and opener filters, jungle matchups, allies, setup rows and live purchase checks passed.');
 
+
+const goldView=goldComparison(confirmedPlan,'dusk','rift');
+assert.match(goldView,/Compare by team gold · After Rylai’s/);
+assert.match(goldView,/118 games · 104 players/);
+assert.match(goldView,/586 games · 468 players/);
+assert.match(goldView,/—<\/b><small>23 games · 22 players/);
+assert.match(goldView,/\+162g.*-470g/s);
+assert.doesNotMatch(goldView,/id="evScope"|NaN|undefined|id="byTeam"/);
+assert.match(goldComparison({path:['dusk','merc','rift','vis']},'dusk','ryl'),/First legendary/);
+assert.match(goldComparison({path:['dusk','merc','rift','vis']},'vis','liand'),/Second items may differ/);
+for(const other of ['ryl','steel','dusk','badkey'])assert.equal(goldComparison(confirmedPlan,'dusk',other),'');
+assert.equal(goldComparison({path:['gun','merc','rift']},'rift','liand'),'');
+assert.equal(goldComparison({path:['ryl','merc','rift','liand','vis']},'vis','thorn'),'');
+assert.equal(goldComparison(confirmedPlan,'steel','merc'),'');
+console.log('In-place team gold comparisons, matching openers and hidden groups passed.');

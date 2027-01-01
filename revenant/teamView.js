@@ -2,7 +2,7 @@ import {plan,basePlan,ITEMS} from './engine.js';
 import {profileFor} from './opponents.js';
 import {battlePlan} from './strategy.js';
 import {matchups} from './benchmarks.js?v=12';
-import {clearRead,enemyRead,earlyTip,allyRead} from './publicView.js?v=12';
+import {clearRead,enemyRead,earlyTip,allyRead} from './publicView.js?v=13';
 import {interval} from './cohort.js';
 const title=k=>ITEMS[k][0];
 const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+label+'</a>';

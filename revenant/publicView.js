@@ -40,10 +40,10 @@ export function setupRead(tree){
  const r=(name,key,field)=>[name,world[field][key],emerald[field][key]];
  const data=[r('Flash + Smite','Flash','spells'),r('Ghost + Smite','Ghost','spells'),r('Blue','gust','pets'),r('Green','mos','pets'),r('Red','red','pets'),r('Blue + potion','gustPot','pets'),r('Green + potion','mosPot','pets'),r('Red + potion','redPot','pets'),...tree.slice(1,3).map(x=>r(x,x,'runes'))];
  return `<details class="evidence"><summary>Compare spells, pets and your secondary runes</summary>${rows(data,'Win % · games')}
- <p class="note">Each rune is counted separately. Green led in both public samples, with and without a potion. Across 2,127 peer games the adjusted difference for green versus other starts was −0.4 points (95% interval −6.1 to +5.3). Pick the shield for burst or blue for brush access.</p>
+ <p class="note">Each rune is counted separately. Green led in both public samples, with and without a potion. Across 2,936 peer games, the adjusted difference for green versus other starts was −0.1 points (95% interval −4.9 to +4.7). Pick the shield for burst or blue for brush access.</p>
  <p class="note">Lolalytics · ${source('all')} · ${source('emerald')} · 26.24. Starting items and spells reflect different drafts. Move speed combinations are too rare in the peer study to judge.</p></details>`;
 }
-export const sealRead=()=>`${link(buildLink('all'),'Lolalytics')} shows ${pc(world.seal[1])} wins in ${fmt(world.seal[0])} games with Seal by minute 10. Players can already be ahead. Only 14 peer games tested Seal after Rylai’s. `;
+export const sealRead=()=>`${link(buildLink('all'),'Lolalytics')} shows ${pc(world.seal[1])} wins in ${fmt(world.seal[0])} games with Seal by minute 10. Players can already be ahead. Only 17 peer games included a later Seal purchase after Rylai’s. `;
 export function enemyRead(slug){
  const e=early[slug],r=counters.emerald[slug],a=counters.all[slug];
  const norm=(v,rank)=>v?`${link(sources.counter+(rank==='all'?sources.all:''),rank==='all'?'All ranks':'Emerald+')} · ${pc(v[1])} over ${fmt(v[0])} games · Δ2 ${signed(v[2])} points`:'';
@@ -56,13 +56,13 @@ export function enemyRead(slug){
  g<=-250?'Plan vision before crossing the river. Trade camps if your lanes cannot move.':
  g>=250?'Check lane priority before spending a possible lead on an invade.':
  'Use the actual team gold gap and lane priority before contesting.';
- const group=n>=75&&g<=-250?' In the 15 matchups with at least 75 games and a 250g average deficit or worse, peers averaged 274g less relative to their opponent than in 14 other matchups. Each player counts once per group.':'';
+ const group=n>=75&&g<=-250?' In the 15 matchups with at least 75 games and a 250g average deficit or worse, peers fell 338g further behind than in the other 14 matchups. This pattern also held in 512 games from newly seen players. Each player counts once per group.':'';
  return content+`</p><p><b>Mordekaiser at 15 minutes</b> · ${signed(g)} gold · ${signed(cs)} CS · ${signed(xp)} XP relative to the other jungler. ${tip} <small>${link(sources.early,'MetaBot')} · Emerald+ · ${fmt(n)} games. Averages do not set threat ratings.${group}</small>`;
 }
 export function clearRead(){
  return `<details class="teamSources"><summary>First clear and first dragon</summary><p>${route.order.join(' → ')} was the most common route. Blue starts made up ${route.blueStart}%. Start on the other side if you want to finish near a lane that can move first.</p>
  <p>Allow about three minutes for a clear. ${route.all[2]}% finished six camps by 4:00. ${route.all[3]}% got a kill, assist or death before then. ${link(sources.path,'MetaBot')} reconstructed routes from ${fmt(route.all[0])} ranked games.</p>
- <p><b>Check R before you commit.</b> First dragon died before Mordekaiser learned R in 923 of 1,898 peer games. Without R, check Smite and who can reach the pit. If you are outnumbered, trade across the map.</p></details>`;
+ <p><b>Check R before you commit.</b> First dragon died before Mordekaiser learned R in 1,331 of 2,706 peer games. Without R, check Smite and who can reach the pit. If you are outnumbered, trade across the map.</p></details>`;
 }
 
 // Role-specific teammate summaries. A highlighted pair is never a draft score.

@@ -12,8 +12,8 @@ import {gameView} from './gameView.js';
 import {fightAdvice,alternatives,signs,name as shortName} from './fightAdvice.js';
 import {paths,getPath,changePath} from './paths.js';
 import {enemyPick,pathHelp,pathInsights} from './pathView.js';
-import {evidenceSummary,explore,sameSlot,purchaseReason} from './evidence.js?v=12';
-import {buildRead,setupRead,enemyCount} from './publicView.js?v=12';
+import {evidenceSummary,explore,sameSlot,purchaseReason,goldComparison} from './evidence.js?v=13';
+import {buildRead,setupRead,enemyCount} from './publicView.js?v=13';
 import {defenseSummary,defenseDialog} from './defenseView.js';
 import {lesson,comparison,test,studyKeys} from './learn.js';
 import {itemImg,itemEffect,itemGuide,installItemTips,focusSelection} from './itemGuide.js';
@@ -127,7 +127,7 @@ function compareDialog(base,other){
   $('vsCopy').innerHTML=decision+'<div class="row compareControls"><div id="trialButton">'+control+'</div>'+button('close','Done','plain')+'</div>'+
    '<div class="comparisonGrid">'+card(base,caption)+card(k,'Alternative')+'</div>'+
    ([k,base].includes('liand')?button('burnReview','Estimate burn damage','plain'):'')+
-   buildRead(p,base,k)+'<details open><summary>What to watch in fights</summary>'+tips(base)+tips(k)+'</details>'+sameSlot(s,p,base,k);
+   goldComparison(p,base,k)+buildRead(p,base,k)+'<details open><summary>What to watch in fights</summary>'+tips(base)+tips(k)+'</details>'+sameSlot(s,p,base,k);
  };
  modal.scrollTop=0;
  $('compareChoice').addEventListener('change',redraw);redraw();
@@ -462,7 +462,7 @@ function help(){
  openBox('How it works',`<div class="guide">
  <h3>Draft both teams</h3><p>Select a slot to search by name, or type a common abbreviation such as MF or J4. Press Enter to take the first available match. On an empty draft, keep “Pick next empty slot” checked to fill nine picks in sequence. Escape closes the picker. Role filters are optional.</p>
  <h3>Set enemy builds</h3><p>Select AD, AP or another style under an enemy’s name. Try the Flex draft. Select any enemy portrait in Enemy builds to compare two paths with the rest of the lineup fixed. In-game changes preserve your draft rune choices. Check the HP, armor and MR estimate in Defense check. Enter your actual stats and a recent damage split for a closer comparison.</p>
- <h3>Match evidence</h3><p>Select an item to see how often it won in that purchase slot. Filter by rank and, from the second slot, by your opener. You can also look up each slot against one of ${enemyCount} junglers across all ranks and openers. Compare items includes a quick check for your planned path. Opponents’ item choices are pooled. Before purchase compares team and jungle gold in 2,184 ranked games from 1,523 players. Compare by rank or look at games with the same opener for the second and third items. Select OneTricks for the separate specialist sample. Neither your history nor a raw win rate changes your ranking.</p>
+ <h3>Match evidence</h3><p>Select an item to see how often it won in that purchase slot. Filter by rank and, from the second slot, by your opener. You can also look up each slot against one of ${enemyCount} junglers across all ranks and openers. For the first three legendary items, open Compare by team gold in Compare items to check both choices at the same stage of the build when there are enough players. Opponents’ item choices are pooled. Before purchase compares team and jungle gold in 2,993 ranked games from 2,081 players. Compare by rank or look at games with the same opener for the second and third items. Select OneTricks for the separate specialist sample. Neither your history nor a raw win rate changes your ranking.</p>
  <h3>Choose your mode</h3><p>Both modes use the same draft and in-game rules. Personalized adds side-by-side comparisons for the items and runes you select in My profile. History, wins and preferences never increase an item’s priority.</p>
  <h3>Team matchup</h3><p>Finish both drafts, then check which side has an easier fight and whether to press for an early lead. The item comparison shows the first slot changed by the interaction between the two teams. Match data and reasoning explains the timing signals.</p>
  <h3>Read your build</h3><p>The portraits beneath each item show the enemies it can help against. Select an item for matchup tips. Compare alternatives shows when to switch, what the item costs relative to this slot and whether you would move a later item up. Select a row for the trade-off and a preview. Champion matchups opens the full breakdown. You can do all of this in Draft. Select an enemy in Compare enemy builds to keep that champion in view as you switch items. Choose a build path to inspect the purchase shown on its card.</p><p>These tips use each champion’s abilities, the paths you chose and your in-game settings. Limited value means that enemy alone gives you a weak reason to buy the item. Check which other opponent it helps against. The tips are coaching rules, separate from match statistics.</p>
